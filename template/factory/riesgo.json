@@ -1,0 +1,26 @@
+{
+  "descripcion": "Reglas deterministas. Se evalúan antes que el agente clasificador: crítico gana siempre. El arquitecto las ajusta al stack (pregunta R1-R3 del catálogo).",
+  "critico": [
+    "factory/**",
+    ".claude/**",
+    ".github/**",
+    "**/migrations/**",
+    "**/migraciones/**",
+    "**/auth/**",
+    "**/*.sql",
+    "**/Dockerfile",
+    "**/docker-compose*.yml",
+    "**/package.json",
+    "**/pyproject.toml",
+    "**/requirements*.txt"
+  ],
+  "menor": [
+    "**/*.md",
+    "**/*.css",
+    "**/*.scss",
+    "**/locales/**",
+    "**/i18n/**",
+    "docs/**"
+  ],
+  "max_lineas_menor": 150
+}

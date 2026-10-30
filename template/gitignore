@@ -1,0 +1,7 @@
+# IA Factory: bitácora local de tareas (los carriles viven fuera del repo, en ../<proyecto>.carriles)
+factory/tareas/
+
+# Secretos
+.env
+.env.local
+.env.*.local

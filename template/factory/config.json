@@ -1,0 +1,68 @@
+{
+  "rama_principal": "main",
+  "max_carriles": 3,
+  "max_vueltas": 3,
+  "presupuesto_usd_por_tarea": 5,
+  "presupuesto_usd_diario": 30,
+  "timeout_minutos_por_paso": 30,
+  "max_caracteres_diff_en_prompt": 40000,
+  "puertas": [],
+  "agentes": {
+    "spec-writer": {
+      "modelo": "opus",
+      "herramientas": ["Read", "Glob", "Grep"],
+      "prohibidas": ["Edit", "Write", "Bash"]
+    },
+    "builder": {
+      "modelo": "opus",
+      "herramientas": ["Read", "Glob", "Grep", "Edit", "Write", "Bash"],
+      "prohibidas": [
+        "Edit(./factory/**)",
+        "Edit(./.claude/**)",
+        "Edit(./brain/**)",
+        "Bash(git push *)",
+        "Bash(git merge *)",
+        "Bash(git rebase *)",
+        "Bash(git checkout *)",
+        "Bash(git switch *)",
+        "Bash(git reset *)"
+      ]
+    },
+    "revisor-seguridad": {
+      "modelo": "sonnet",
+      "herramientas": ["Read", "Glob", "Grep", "Bash(git diff *)", "Bash(git log *)"],
+      "prohibidas": ["Edit", "Write"]
+    },
+    "revisor-codigo": {
+      "modelo": "sonnet",
+      "herramientas": ["Read", "Glob", "Grep", "Bash(git diff *)", "Bash(git log *)"],
+      "prohibidas": ["Edit", "Write"]
+    },
+    "revisor-ux": {
+      "modelo": "sonnet",
+      "herramientas": ["Read", "Glob", "Grep", "Bash(git diff *)"],
+      "prohibidas": ["Edit", "Write"]
+    },
+    "revisor-ui": {
+      "modelo": "sonnet",
+      "herramientas": ["Read", "Glob", "Grep", "Bash(git diff *)"],
+      "prohibidas": ["Edit", "Write"]
+    },
+    "approver": {
+      "modelo": "opus",
+      "herramientas": ["Read"],
+      "prohibidas": ["Edit", "Write", "Bash"]
+    },
+    "clasificador-riesgo": {
+      "modelo": "opus",
+      "herramientas": ["Read", "Glob", "Grep"],
+      "prohibidas": ["Edit", "Write", "Bash"]
+    }
+  },
+  "revisores": {
+    "revisor-seguridad": { "siempre": true },
+    "revisor-codigo": { "siempre": true },
+    "revisor-ux": { "rutas": ["frontend/**"] },
+    "revisor-ui": { "rutas": ["frontend/**"] }
+  }
+}
