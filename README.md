@@ -13,6 +13,7 @@ Inspirado en "Programar con agentes ya no basta: monta tu Software Factory" (Eri
 - [Inicio rápido](#inicio-rápido)
 - [Qué trae cada proyecto](#qué-trae-cada-proyecto)
 - [El recorrido de una tarea](#el-recorrido-de-una-tarea)
+- [Para qué sirven las puertas](#para-qué-sirven-las-puertas)
 - [Cómo trabaja el conductor](#cómo-trabaja-el-conductor)
 - [Por qué ahorra tokens](#por-qué-ahorra-tokens)
 - [Cuándo te necesita](#cuándo-te-necesita)
@@ -81,10 +82,37 @@ El diagrama del inicio muestra las estaciones por las que pasa una tarea. Se lee
 6. **Approver**: solo entra si algún revisor rechazó. Decide si las correcciones van o si fueron falsos positivos.
 7. **¿Riesgo?**: antes, la integración trae `main` a la rama y repite las puertas. Luego `riesgo.json` decide primero, y el agente clasifica solo si las reglas no alcanzan.
 8. **Salida**: un cambio menor se fusiona solo en `main`; uno crítico espera tu aprobación.
+9. **Producción**: desde `main` despliega el CI/CD de tu proyecto (por ejemplo, GitHub Actions). La fábrica entrega el código en `main`; el despliegue lo configuras en tu proyecto, y `.github/**` es ruta crítica, así que cualquier cambio al despliegue pasa por tu aprobación.
 
 La línea roja es el ciclo de corrección. Si fallan las puertas o el approver pide correcciones, la tarea vuelve al builder con el error exacto. Si supera el máximo de vueltas (3 por defecto), se detiene.
 
 Los pasos marcados con ✳ los hace un agente de Claude (Opus o Sonnet) y cuestan tokens. Las puertas, la integración y las reglas de riesgo las hace el código del conductor y no cuestan nada.
+
+## Para qué sirven las puertas
+
+Las puertas son los controles que deciden si el código funciona **sin preguntarle a una IA**. Cada puerta es un comando de tu proyecto, como los tests o el linter. Si el comando termina bien, la puerta pasa; si falla, no pasa. No hay opiniones de por medio.
+
+Existen porque un agente puede decir "listo" y equivocarse. El builder puede creer que su código funciona cuando no es así; un test que falla no se puede convencer de lo contrario. Por eso la fábrica no confía en lo que dice el builder: confía en lo que dicen los comandos.
+
+**Qué aportan:**
+
+- **Verdad objetiva.** O pasan o no pasan. Es el sensor más confiable del harness.
+- **Cuestan cero tokens.** Corren en tu PC como cualquier comando.
+- **Protegen a los revisores.** Las puertas corren antes que los revisores, así que ningún agente gasta tokens revisando código que ni siquiera pasa los tests.
+- **Dan el error exacto.** Si una puerta falla, el conductor le pasa al builder la salida del comando (los últimos 4.000 caracteres) para que corrija justo eso. El builder tiene prohibido modificar los tests para que pasen.
+- **Cuidan `main`.** Las puertas se repiten después de traer los últimos cambios de `main` a la rama de la tarea. Así, dos tareas que funcionan por separado no rompen nada al juntarse.
+
+**Cómo se configuran.** El agente arquitecto las define en `/iniciar-proyecto` según el stack que elijas, y quedan en `factory/config.json`. Por ejemplo, para un backend en Python:
+
+```json
+"puertas": [
+  { "nombre": "lint",  "comando": "ruff check ." },
+  { "nombre": "tipos", "comando": "mypy src" },
+  { "nombre": "tests", "comando": "pytest -q" }
+]
+```
+
+Corren en orden y se detienen en la primera que falle. Cada resultado queda en `factory/tareas/T-xxx/puertas.log`. Si no hay ninguna puerta configurada, la fábrica sigue, pero avisa en cada tarea que está trabajando sin verificación.
 
 ## Cómo trabaja el conductor
 
