@@ -50,7 +50,7 @@ Informa qué se creó y cualquier puerta que no pudo configurarse.
 2. Propón el MVP como lista de tareas pequeñas (cada una debe poder revisarse en un PR razonable) con sus dependencias. La base (esqueleto, modelo de datos) va primero; lo independiente puede ir en paralelo.
 3. Muestra la lista con dependencias y espera la aprobación del humano.
 4. Con la aprobación, crea las tareas **en orden de dependencias** con:
-   `node factory/conductor/cli.mjs nueva "<pedido>" --depende T-001,T-002`
+   `python factory/conductor/cli.py nueva "<pedido>" --depende T-001,T-002`
    El pedido es una descripción, no una spec: la spec detallada la escribe el spec-writer cuando la tarea se desbloquea, leyendo el código que ya exista.
 
 # Reglas

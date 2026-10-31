@@ -1,0 +1,24 @@
+[project]
+name = "create-ai-factory"
+version = "0.2.0"
+description = "Crea un proyecto de software nuevo con un harness de IA Factory listo: reglas, memoria, agentes y conductor."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = []
+
+[project.scripts]
+create-ai-factory = "create_ai_factory:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["create_ai_factory"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"template" = "create_ai_factory/template"
+
+[tool.hatch.build.targets.sdist]
+include = ["create_ai_factory", "template", "tests", "README.md"]

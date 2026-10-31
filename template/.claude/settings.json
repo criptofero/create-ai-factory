@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(node factory/conductor/cli.mjs *)"
+      "Bash(python factory/conductor/cli.py *)",
+      "Bash(python3 factory/conductor/cli.py *)"
     ],
     "deny": [
       "Bash(git push *)",

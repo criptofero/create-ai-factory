@@ -3,7 +3,7 @@
 Este proyecto trabaja dentro de una IA Factory. Este archivo es corto a propósito: se carga en cada sesión y cada palabra cuesta tokens.
 
 ## Cómo se trabaja aquí
-- Cada cambio de código entra como **tarea** a la fábrica: `/tarea <pedido>` o `node factory/conductor/cli.mjs nueva "<pedido>"`. Puedes cambiar código fuera de la fábrica solo si el humano lo pide así de forma explícita.
+- Cada cambio de código entra como **tarea** a la fábrica: `/tarea <pedido>` o `python factory/conductor/cli.py nueva "<pedido>"` (usa `python3` si `python` no existe). Puedes cambiar código fuera de la fábrica solo si el humano lo pide así de forma explícita.
 - El conductor (`factory/conductor/`) es código, no un agente. Lanza cada paso con un agente nuevo que solo lee su paquete de archivos. Los agentes no hablan entre sí: se comunican con archivos en `factory/tareas/T-xxx/`.
 - Flujo: spec-writer → builder (TDD, en su propia rama y worktree) → puertas deterministas → revisores → approver → integración → clasificador de riesgo → fusión, o espera de aprobación humana.
 
