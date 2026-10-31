@@ -4,46 +4,174 @@ Crea un proyecto de software nuevo dentro de una **IA Factory**: un harness con 
 
 Inspirado en "Programar con agentes ya no basta: monta tu Software Factory" (Eric Risco).
 
-## Uso
+## Contenido
+
+- [Inicio rápido](#inicio-rápido)
+- [Qué trae cada proyecto](#qué-trae-cada-proyecto)
+- [El recorrido de una tarea](#el-recorrido-de-una-tarea)
+- [Cómo trabaja el conductor](#cómo-trabaja-el-conductor)
+- [Por qué ahorra tokens](#por-qué-ahorra-tokens)
+- [Cuándo te necesita](#cuándo-te-necesita)
+- [Ejemplos reales](#ejemplos-reales)
+- [Comandos del conductor](#comandos-del-conductor)
+- [Desarrollo de este paquete](#desarrollo-de-este-paquete)
+
+## Inicio rápido
+
+Requisitos: Python 3.10+, [uv](https://docs.astral.sh/uv/), git y [Claude Code](https://code.claude.com) con sesión iniciada **en el terminal** (`claude /login`; es una sesión distinta de la app de escritorio).
 
 ```bash
 uvx --from git+https://github.com/criptofero/create-ai-factory create-ai-factory mi-proyecto
 ```
 
-Requisitos: Python 3.10+, [uv](https://docs.astral.sh/uv/), git y [Claude Code](https://code.claude.com) con sesión iniciada en el terminal (`claude /login`).
-
 Después:
+
 1. Abre `mi-proyecto` en VS Code con Claude Code.
-2. `/iniciar-proyecto` — el agente arquitecto te entrevista con `brain/catalogo.md` (o lee tu arquitectura ya definida), registra cada decisión como ADR y levanta la base técnica.
-3. `/planificar-mvp` — el MVP como grafo de tareas con dependencias.
-4. `python factory/conductor/cli.py correr` — la fábrica procesa la cola.
+2. `/iniciar-proyecto`: el agente arquitecto te entrevista con `brain/catalogo.md` (o lee tu arquitectura ya definida), registra cada decisión como ADR y levanta la base técnica.
+3. `/planificar-mvp`: el MVP queda como un grafo de tareas con dependencias.
+4. `python factory/conductor/cli.py correr`: la fábrica procesa la cola. Usa `python3` si `python` no existe.
 
 El conductor usa solo la librería estándar de Python: no hay nada que instalar en el proyecto. El lenguaje del software que construye la fábrica lo eliges tú en el paso 2.
 
-## Cómo funciona
+## Qué trae cada proyecto
 
 ```
-Tarea (texto, log de error o issue)
-  → spec-writer      lee el índice del brain y solo las decisiones que aplican
-  → builder          TDD en su propia rama y worktree
-  → puertas          lint, tipos, tests: comandos, no IA
-  → revisores        seguridad y código siempre; UX y UI solo si cambia el frontend
-  → approver         solo si algún revisor rechaza
-  → integración      trae main, repite puertas (de a una tarea a la vez)
-  → riesgo           reglas de factory/riesgo.json; el agente solo si las reglas no deciden
-  → fusión en main, o espera tu aprobación
+mi-proyecto/
+├── CLAUDE.md            Reglas que todo agente respeta
+├── AGENTS.md            Apunta a CLAUDE.md para otros agentes
+├── brain/               Memoria del proyecto
+│   ├── INDICE.md        Una línea por decisión: cada agente lee solo lo que le aplica
+│   ├── decisiones/      Un ADR por decisión
+│   ├── STACK.md         Stack, comandos y mapa de carpetas
+│   ├── PROYECTO.md      De qué trata el proyecto
+│   └── catalogo.md      Guía de preguntas del agente arquitecto
+├── .claude/
+│   ├── agents/          Los 9 agentes, cada uno con su rol y formato de entrega
+│   ├── commands/        /iniciar-proyecto, /planificar-mvp, /tarea, /estado
+│   └── settings.json    Lo que ningún agente puede hacer (push, merge, leer .env…)
+└── factory/
+    ├── conductor/       El conductor en Python
+    ├── config.json      Modelo y herramientas por agente, carriles, vueltas, presupuestos y puertas
+    ├── riesgo.json      Qué rutas son críticas y cuáles son cambios menores
+    └── tareas/          El expediente de cada tarea (no se sube a git)
+
+mi-proyecto.carriles/    Fuera del repo: un worktree (rama propia) por cada tarea en curso
 ```
 
-- **Los agentes no hablan entre sí.** El conductor (`factory/conductor/`) lanza cada paso con `claude -p` en una sesión nueva y le pasa solo su paquete de contexto. El estado vive en `factory/tareas/T-xxx/`.
-- **Paralelo con orden.** Hasta `max_carriles` tareas a la vez (con `asyncio`). Una tarea espera si depende de otra que aún no está en `main`, o si toca los mismos módulos que otra en curso.
-- **Errores de producción.** `nueva --archivo error.log --origen error --huella <id>` crea una tarea; si la huella ya tiene una tarea abierta, solo suma la ocurrencia.
-- **Límites.** Vueltas máximas de corrección, presupuesto por tarea y diario, y tiempo máximo por paso, en `factory/config.json`. Cada paso registra costo y tokens.
+Hay dos clases de piezas:
+
+- **Guías** (lo que los agentes leen antes de actuar): `CLAUDE.md` y `brain/`.
+- **Ejecución** (lo que hace el trabajo): los agentes de `.claude/`, el conductor de `factory/` y los carriles.
+
+Los 9 agentes son: spec-writer, builder, cuatro revisores (seguridad, código, UX y UI), approver, clasificador de riesgo y arquitecto.
+
+## El recorrido de una tarea
+
+Una tarea entra como texto, como log de error o como issue, y pasa por estas estaciones:
+
+```mermaid
+flowchart TD
+    A[Tarea en cola<br/>espera sus dependencias] --> B[Spec-writer<br/>spec, módulos y preguntas]
+    B --> C[Builder<br/>TDD en su propio worktree]
+    C --> D{Puertas<br/>tests y lint como comandos}
+    D -- fallan --> V[Vuelve al builder<br/>con el error exacto]
+    D -- pasan --> E{Revisores en paralelo<br/>approver solo si alguien rechaza}
+    E -- corregir --> V
+    V --> C
+    E -- aprobado --> F[Integración<br/>trae main y repite puertas]
+    F --> G{Riesgo<br/>reglas primero, agente si no deciden}
+    G -- menor --> H[Fusión en main]
+    G -- crítico --> I[Espera tu aprobación]
+
+    classDef agente fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    class B,C,E agente
+```
+
+En morado van los pasos que hace un agente de Claude y cuestan tokens. El resto lo hace el código del conductor y no cuesta nada. Si la tarea supera el máximo de vueltas de corrección (3 por defecto), se detiene.
+
+## Cómo trabaja el conductor
+
+El conductor **no es IA**. Son unas 600 líneas de Python que siguen reglas fijas, como el capataz de una fábrica. No escribe ni una línea de tu software: decide qué agente trabaja, cuándo y con qué información. También lee lo que el agente entrega y decide el siguiente paso.
+
+Cuando ejecutas `python factory/conductor/cli.py correr`, el conductor repite este ciclo:
+
+1. **Revisa todas las tareas** en `factory/tareas/` y mira en qué estado está cada una.
+2. **Decide cuáles pueden avanzar.** Una tarea espera si:
+   - depende de otra que aún no está en `main` (queda `bloqueada`);
+   - toca los mismos módulos que otra en curso;
+   - ya hay 3 tareas trabajando (`max_carriles` en `config.json`);
+   - se acabó el presupuesto del día (`presupuesto_usd_diario`).
+3. **Lanza el paso que toca** a cada tarea libre, en paralelo. Cada agente es un `claude -p` nuevo y sin memoria. Recibe solo su paquete: la spec, el diff o los veredictos.
+4. **Lee la entrega.** Cada agente termina con un bloque JSON, por ejemplo `{"aprobado": false, "hallazgos": [...]}`. El conductor lo guarda en el expediente de la tarea y decide el siguiente paso con reglas fijas.
+5. **Repite** hasta que no quede nada que avanzar. Entonces muestra la tabla de estado y lo que costó.
+
+Todo lo que el conductor sabe de una tarea está en su expediente, `factory/tareas/T-001/`:
+
+| Archivo | Qué guarda |
+|---|---|
+| `tarea.md` | El pedido original y tus respuestas |
+| `spec.md` | La spec que escribió el spec-writer |
+| `estado.json` | Estado, dependencias, módulos, vueltas, costo y el historial de cada paso con sus tokens |
+| `revisiones/` | El veredicto de cada revisor y del approver, por vuelta |
+| `puertas.log` | La salida de los tests y el lint |
+| `riesgo.json` | La clasificación de riesgo y quién la decidió |
+| `bitacora.log` | Todo lo que pasó, con hora |
+
+Si cierras el conductor a mitad de camino, al volver a correrlo retoma cada tarea desde su expediente.
+
+## Por qué ahorra tokens
+
+Ningún agente arrastra la conversación de otro. La memoria vive en archivos (`tarea.md`, `spec.md`, `estado.json`, `revisiones/`), no en el contexto de un agente. Por eso cada paso cuesta centavos.
+
+Además, todo lo que se puede verificar sin IA lo verifica el código:
+
+- las **puertas** corren tests y lint como comandos;
+- **`riesgo.json`** decide primero qué es crítico, y el agente clasificador solo entra si las reglas no alcanzan a decidir;
+- el **approver** solo se llama si algún revisor rechazó el cambio;
+- los **revisores de UX y UI** solo se llaman si el cambio toca el frontend.
+
+## Cuándo te necesita
+
+La fábrica solo se detiene por ti en tres casos:
+
+| Caso | Estado de la tarea | Qué haces |
+|---|---|---|
+| El spec-writer o el builder tienen una duda | `esperando_humano` | `responder T-001 "…"` |
+| El cambio toca algo crítico (auth, migraciones, dependencias…) | `esperando_aprobacion` | `aprobar T-001` o `rechazar T-001 "motivo"` |
+| Se pasó de vueltas o de presupuesto | `detenida` | `reintentar T-001` o `descartar T-001` |
+
+Para ver qué está pendiente: `python factory/conductor/cli.py estado`, o `/estado` dentro de Claude Code.
+
+## Ejemplos reales
+
+Dos tareas pequeñas corridas con agentes reales de Claude:
+
+**Una tarea con preguntas** (versión en JavaScript del conductor, US$ 0,46). El spec-writer no inventó: se detuvo con 2 preguntas (qué hacer con NaN e infinito, y si arrancar sin stack definido). Con las respuestas escribió la spec. El builder hizo TDD: primero un commit con las pruebas en rojo y luego otro con el código en verde. Los dos revisores aprobaron, el riesgo salió menor y se fusionó sola.
+
+**Una tarea con ciclo de corrección** (versión en Python, US$ 0,57). Pasó por la flecha de "vuelve al builder":
+
+1. El revisor de código rechazó el cambio y el de seguridad lo aprobó.
+2. El approver revisó los dos veredictos y encontró un bug real: `suma(10**400, 1)` fallaba con `OverflowError`. Además descartó una observación menor del revisor de seguridad.
+3. El builder escribió primero una prueba que reproducía el fallo y después lo corrigió.
+4. En la segunda vuelta todos aprobaron, el riesgo salió menor y la tarea se fusionó sola.
 
 ## Comandos del conductor
 
 ```bash
 python factory/conductor/cli.py ayuda
 ```
+
+| Comando | Qué hace |
+|---|---|
+| `nueva "<pedido>" [--depende T-001,T-002]` | Crea una tarea |
+| `nueva --archivo error.log --origen error --huella <id>` | Crea una tarea desde un log de error; si la huella ya tiene una tarea abierta, solo suma la ocurrencia |
+| `correr` | Procesa la cola hasta que no quede nada que avanzar |
+| `estado [T-001]` | Tabla de tareas, o el detalle de una |
+| `responder T-001 "<respuesta>"` | Responde las preguntas de una tarea en espera |
+| `aprobar T-001` | Fusiona una tarea de riesgo crítico |
+| `rechazar T-001 "<motivo>"` | Devuelve una tarea crítica al builder |
+| `reintentar T-001` | Reanuda una tarea detenida |
+| `descartar T-001` | Descarta una tarea y borra su rama |
 
 ## Desarrollo de este paquete
 
