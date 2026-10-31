@@ -21,6 +21,18 @@ def spec(id, tarea, abiertas):
 Escribe la spec con tu formato de entrega. Usa {id} como identificador."""
 
 
+def spec_correccion(id, tarea, abiertas, spec_anterior, errores):
+    lista = '\n'.join(f'- {e}' for e in errores)
+    return f"""{spec(id, tarea, abiertas)}
+
+## Tu spec anterior no pasó la puerta de spec
+Corrige **todos** estos errores y entrega la spec completa otra vez. No inventes fuentes para pasar la puerta: si algo no tiene fuente, quítalo o conviértelo en pregunta.
+{lista}
+
+### Spec anterior
+{spec_anterior}"""
+
+
 def builder(id, spec, rama, correcciones=None):
     pendientes = f'## Correcciones pendientes (atiéndelas antes que nada)\n{correcciones}\n\n' if correcciones else ''
     return f"""Tarea {id}. Ya estás en la rama {rama}, en tu propio worktree.

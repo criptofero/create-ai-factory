@@ -2,20 +2,61 @@
   "rama_principal": "main",
   "max_carriles": 3,
   "max_vueltas": 3,
+  "max_vueltas_spec": 2,
   "presupuesto_usd_por_tarea": 5,
   "presupuesto_usd_diario": 30,
   "timeout_minutos_por_paso": 30,
   "max_caracteres_diff_en_prompt": 40000,
   "puertas": [],
+  "tdd": {
+    "activo": true,
+    "puerta": "tests",
+    "rutas_tests": [
+      "tests/**",
+      "test/**",
+      "**/tests/**",
+      "**/__tests__/**",
+      "**/test_*.py",
+      "**/*_test.py",
+      "**/*_test.go",
+      "**/*.test.*",
+      "**/*.spec.*",
+      "src/test/**"
+    ]
+  },
   "agentes": {
     "spec-writer": {
       "modelo": "opus",
-      "herramientas": ["Read", "Glob", "Grep"],
-      "prohibidas": ["Edit", "Write", "Bash"]
+      "herramientas": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "prohibidas": [
+        "Edit",
+        "Write",
+        "Bash"
+      ],
+      "skills": [
+        "spec-driven-development"
+      ],
+      "skills_si_error": [
+        "depuracion-sistematica"
+      ],
+      "contexto": [
+        "brain/procesos/spec-writer.md"
+      ]
     },
     "builder": {
       "modelo": "opus",
-      "herramientas": ["Read", "Glob", "Grep", "Edit", "Write", "Bash"],
+      "herramientas": [
+        "Read",
+        "Glob",
+        "Grep",
+        "Edit",
+        "Write",
+        "Bash"
+      ],
       "prohibidas": [
         "Edit(./factory/**)",
         "Edit(./.claude/**)",
@@ -26,43 +67,126 @@
         "Bash(git checkout *)",
         "Bash(git switch *)",
         "Bash(git reset *)"
+      ],
+      "skills": [
+        "tdd"
+      ],
+      "skills_si_error": [
+        "depuracion-sistematica"
+      ],
+      "contexto": [
+        "brain/procesos/builder.md",
+        "brain/convenciones/codigo.md"
       ]
     },
     "revisor-seguridad": {
       "modelo": "sonnet",
-      "herramientas": ["Read", "Glob", "Grep", "Bash(git diff *)", "Bash(git log *)"],
-      "prohibidas": ["Edit", "Write"]
+      "herramientas": [
+        "Read",
+        "Glob",
+        "Grep",
+        "Bash(git diff *)",
+        "Bash(git log *)"
+      ],
+      "prohibidas": [
+        "Edit",
+        "Write"
+      ],
+      "skills": [
+        "revision-de-seguridad"
+      ],
+      "contexto": [
+        "brain/procesos/revisor-seguridad.md"
+      ]
     },
     "revisor-codigo": {
       "modelo": "sonnet",
-      "herramientas": ["Read", "Glob", "Grep", "Bash(git diff *)", "Bash(git log *)"],
-      "prohibidas": ["Edit", "Write"]
+      "herramientas": [
+        "Read",
+        "Glob",
+        "Grep",
+        "Bash(git diff *)",
+        "Bash(git log *)"
+      ],
+      "prohibidas": [
+        "Edit",
+        "Write"
+      ],
+      "skills": [
+        "revision-de-codigo"
+      ],
+      "contexto": [
+        "brain/procesos/revisor-codigo.md",
+        "brain/convenciones/codigo.md"
+      ]
     },
     "revisor-ux": {
       "modelo": "sonnet",
-      "herramientas": ["Read", "Glob", "Grep", "Bash(git diff *)"],
-      "prohibidas": ["Edit", "Write"]
+      "herramientas": [
+        "Read",
+        "Glob",
+        "Grep",
+        "Bash(git diff *)"
+      ],
+      "prohibidas": [
+        "Edit",
+        "Write"
+      ]
     },
     "revisor-ui": {
       "modelo": "sonnet",
-      "herramientas": ["Read", "Glob", "Grep", "Bash(git diff *)"],
-      "prohibidas": ["Edit", "Write"]
+      "herramientas": [
+        "Read",
+        "Glob",
+        "Grep",
+        "Bash(git diff *)"
+      ],
+      "prohibidas": [
+        "Edit",
+        "Write"
+      ]
     },
     "approver": {
       "modelo": "opus",
-      "herramientas": ["Read"],
-      "prohibidas": ["Edit", "Write", "Bash"]
+      "herramientas": [
+        "Read"
+      ],
+      "prohibidas": [
+        "Edit",
+        "Write",
+        "Bash"
+      ]
     },
     "clasificador-riesgo": {
       "modelo": "opus",
-      "herramientas": ["Read", "Glob", "Grep"],
-      "prohibidas": ["Edit", "Write", "Bash"]
+      "herramientas": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "prohibidas": [
+        "Edit",
+        "Write",
+        "Bash"
+      ]
     }
   },
   "revisores": {
-    "revisor-seguridad": { "siempre": true },
-    "revisor-codigo": { "siempre": true },
-    "revisor-ux": { "rutas": ["frontend/**"] },
-    "revisor-ui": { "rutas": ["frontend/**"] }
+    "revisor-seguridad": {
+      "siempre": true
+    },
+    "revisor-codigo": {
+      "siempre": true
+    },
+    "revisor-ux": {
+      "rutas": [
+        "frontend/**"
+      ]
+    },
+    "revisor-ui": {
+      "rutas": [
+        "frontend/**"
+      ]
+    }
   }
 }

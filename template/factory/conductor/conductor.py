@@ -9,8 +9,12 @@ import time
 
 import prompts
 from almacen import TERMINALES, Almacen
+from puerta_spec import verificar_spec
 from riesgo import clasificar_por_reglas
-from util import ahora, cola, coincide, ejecutar_shell, extraer_json, git, git_seguro, leer_texto, modulos_se_cruzan, quitar_bloque_meta
+from util import (
+    ahora, cola, coincide, ejecutar_shell, escribir_texto, extraer_json, git, git_seguro, leer_texto, modulos_se_cruzan,
+    quitar_bloque_meta,
+)
 
 
 class DetenerTarea(Exception):
@@ -209,12 +213,36 @@ class Conductor:
 
     # ---------- pasos ----------
 
+    def contexto_fijo(self, agente, t):
+        """Arma el método (skills) y el proceso del brain que el agente recibe en cada invocación.
+        Se inyecta desde el código para que ningún agente dependa de decidir leerlos."""
+        a = self.cfg['agentes'].get(agente, {})
+        skills = list(a.get('skills', []))
+        if t.get('origen') == 'error':
+            skills += a.get('skills_si_error', [])
+        partes = []
+        for nombre in skills:
+            ruta = os.path.join(self.raiz, '.claude', 'skills', nombre, 'SKILL.md')
+            if not os.path.exists(ruta):
+                raise DetenerTarea(f'Falta la skill {nombre} del agente {agente} en .claude/skills/{nombre}/SKILL.md')
+            cuerpo = re.sub(r'\A---\n.*?\n---\n', '', leer_texto(ruta), flags=re.S).strip()
+            partes.append(f'# Tu método: skill `{nombre}`\n\n{cuerpo}')
+        for relativa in a.get('contexto', []):
+            ruta = os.path.join(self.raiz, relativa)
+            if not os.path.exists(ruta):
+                raise DetenerTarea(f'Falta {relativa}, que el agente {agente} debe recibir')
+            partes.append(f'# Documento del proyecto: `{relativa}`\n\n{leer_texto(ruta).strip()}')
+        if not partes:
+            return ''
+        return '\n\n---\n\n'.join(partes) + '\n\n---\n\n# Tu tarea ahora\n\n'
+
     async def ejecutar_paso(self, id, agente, prompt, cwd):
         t = self.almacen.leer(id)
         restante = self.cfg['presupuesto_usd_por_tarea'] - (t['costo_usd'] - t.get('costo_base', 0))
         if restante <= 0:
             raise DetenerTarea('Presupuesto de la tarea agotado')
         a = self.cfg['agentes'].get(agente, {})
+        prompt = self.contexto_fijo(agente, t) + prompt
         inicio = ahora()
         self.log(id, f'→ {agente}')
         r = await self.runner(
@@ -259,14 +287,29 @@ class Conductor:
             for o in self.almacen.listar()
             if o['id'] != id and o['estado'] not in TERMINALES
         ]
-        texto = await self.ejecutar_paso(
-            id, 'spec-writer', prompts.spec(id, self.almacen.leer_archivo(id, 'tarea.md'), abiertas), self.raiz
-        )
-
-        meta = extraer_json(texto)
-        if not isinstance(meta, dict) or not isinstance(meta.get('modulos'), list):
-            raise DetenerTarea('La spec no trae el bloque JSON de metadatos (modulos, depende_de, preguntas)')
-        self.almacen.escribir(id, 'spec.md', f'{quitar_bloque_meta(texto)}\n')
+        tarea = self.almacen.leer_archivo(id, 'tarea.md')
+        prompt = prompts.spec(id, tarea, abiertas)
+        vuelta_spec = 0
+        while True:
+            texto = await self.ejecutar_paso(id, 'spec-writer', prompt, self.raiz)
+            meta = extraer_json(texto)
+            if not isinstance(meta, dict) or not isinstance(meta.get('modulos'), list):
+                raise DetenerTarea('La spec no trae el bloque JSON de metadatos (modulos, depende_de, preguntas)')
+            spec = quitar_bloque_meta(texto)
+            self.almacen.escribir(id, 'spec.md', f'{spec}\n')
+            if [p for p in meta.get('preguntas') or [] if p]:
+                break
+            errores = verificar_spec(spec, self.raiz, es_error=t.get('origen') == 'error')
+            self.registrar_historial(id, 'puerta:spec', not errores)
+            if not errores:
+                self.log(id, 'Puerta de spec ok')
+                break
+            vuelta_spec += 1
+            self.almacen.escribir(id, f'puerta-spec-v{vuelta_spec}.md', '\n'.join(f'- {e}' for e in errores) + '\n')
+            if vuelta_spec > self.cfg.get('max_vueltas_spec', 2):
+                raise DetenerTarea(f'La spec no pasó la puerta de spec tras {vuelta_spec} intentos: {errores[0]}')
+            self.log(id, f'Puerta de spec FALLÓ ({len(errores)} errores); la spec vuelve al spec-writer')
+            prompt = prompts.spec_correccion(id, tarea, abiertas, spec, errores)
 
         nuevas = [d for d in meta.get('depende_de') or [] if d != id and self.almacen.existe(d) and d not in t['depende_de']]
         ciclicas = self.crea_ciclo(id, nuevas)
@@ -286,6 +329,12 @@ class Conductor:
             return
         self.actualizar(id, estado='spec_lista', paso=None, depende_de=depende_de, modulos=meta['modulos'])
         self.log(id, f'Spec lista · módulos: {", ".join(meta["modulos"]) or "—"}')
+
+    def registrar_historial(self, id, paso, ok):
+        """Anota en el historial de la tarea un paso de código (sin costo), como una puerta."""
+        t = self.almacen.leer(id)
+        t['historial'].append({'paso': paso, 'inicio': ahora(), 'fin': ahora(), 'ok': ok, 'costo_usd': 0, 'tokens': None})
+        self.almacen.guardar(t)
 
     def preparar_carril(self, id):
         rama = f'factory/{id}'
@@ -349,6 +398,11 @@ class Conductor:
                 self.volver(id, 'No hay cambios en la rama respecto a main. Implementa la spec y haz commit.')
                 continue
 
+            tdd = await self.verificar_tdd(id, wt, rama, archivos)
+            if not tdd['ok']:
+                self.volver(id, f'No se siguió TDD. {tdd["detalle"]}')
+                continue
+
             puertas = await self.puertas(id, wt)
             if not puertas['ok']:
                 self.volver(id, f'Fallaron las puertas deterministas. Corrige sin tocar los tests existentes:\n{puertas["detalle"]}')
@@ -364,6 +418,70 @@ class Conductor:
                 self.actualizar(id, estado='construyendo')
                 continue
             return
+
+    async def verificar_tdd(self, id, wt, rama, archivos):
+        """Puerta TDD: comprueba en los commits del builder que hubo un commit rojo solo con tests,
+        antes de cualquier código, y que esos tests de verdad fallaban en ese commit."""
+        cfg = self.cfg.get('tdd') or {}
+        t = self.almacen.leer(id)
+        if not cfg.get('activo') or t.get('tdd_ok'):
+            return {'ok': True}
+        rutas_tests = cfg.get('rutas_tests', [])
+        menores = self.riesgo.get('menor', [])
+
+        def es_codigo(f):
+            return not coincide(f, rutas_tests) and not coincide(f, menores)
+
+        if not any(es_codigo(a) for a in archivos):
+            self.log(id, 'Puerta TDD: no aplica (el cambio no toca código de producción)')
+            self.actualizar(id, tdd_ok=True)
+            return {'ok': True}
+
+        rojo = None
+        for commit in git(['rev-list', '--reverse', '--no-merges', f'{self.principal}..HEAD'], wt).split():
+            tocados = [f for f in git(['diff-tree', '--no-commit-id', '--name-only', '-r', commit], wt).splitlines() if f]
+            codigo = [f for f in tocados if es_codigo(f)]
+            if codigo:
+                return self.rechazar_tdd(id, wt, (
+                    f'El commit {commit[:7]} agrega código de producción ({", ".join(codigo[:5])}) antes de un commit rojo '
+                    'solo con tests.'
+                ))
+            if any(coincide(f, rutas_tests) for f in tocados):
+                rojo = commit
+                break
+        if not rojo:
+            return self.rechazar_tdd(id, wt, 'No hay ningún commit con tests.')
+
+        puerta = next((p for p in self.cfg['puertas'] if p['nombre'] == cfg.get('puerta')), None)
+        if puerta:
+            git(['checkout', '--quiet', '--detach', rojo], wt)
+            try:
+                r = await ejecutar_shell(puerta['comando'], wt, self.timeout_s)
+            finally:
+                git(['checkout', '--quiet', rama], wt)
+            self.almacen.anexar(id, 'puertas.log', f'\n== {ahora()} tdd: {puerta["comando"]} en el commit rojo {rojo[:7]} → {"pasó" if r["ok"] else "falló (esperado)"}\n{r["salida"]}\n')
+            if r['ok']:
+                return self.rechazar_tdd(id, wt, (
+                    f'Los tests del commit rojo {rojo[:7]} ya pasaban sin el código nuevo: no prueban el comportamiento que pide la spec.'
+                ))
+        else:
+            self.log(id, f'AVISO: no hay una puerta llamada "{cfg.get("puerta")}"; la puerta TDD solo revisó el orden de los commits.')
+        self.registrar_historial(id, 'puerta:tdd', True)
+        self.actualizar(id, tdd_ok=True)
+        self.log(id, f'Puerta TDD ok (commit rojo {rojo[:7]})')
+        return {'ok': True}
+
+    def rechazar_tdd(self, id, wt, motivo):
+        """Descarta el trabajo de la rama cuando no se siguió TDD: el orden de los commits no se puede corregir
+        después, así que el builder vuelve a empezar desde main."""
+        base = git(['merge-base', self.principal, 'HEAD'], wt)
+        git(['reset', '--quiet', '--hard', base], wt)
+        git(['clean', '--quiet', '-fd'], wt)
+        self.registrar_historial(id, 'puerta:tdd', False)
+        return {'ok': False, 'detalle': (
+            f'{motivo} Se descartó el trabajo de la rama y empiezas de nuevo desde {self.principal}: '
+            'primero un commit solo con el test que falla ("T-xxx: rojo - …") y después el código ("T-xxx: verde - …").'
+        )}
 
     async def puertas(self, id, wt):
         self.actualizar(id, paso='puertas')
@@ -495,9 +613,22 @@ class Conductor:
             self.actualizar(id, estado='spec_lista', motivo=None)
             return 'corregir'
         self.limpiar_carril(t)
+        self.registrar_spec(id, titulo, t.get('modulos', []))
         self.actualizar(id, estado='fusionada', paso=None, motivo=None, fusionada=ahora())
         self.log(id, f'Fusionada en {self.principal}')
         return 'fusionada'
+
+    def registrar_spec(self, id, titulo, modulos):
+        """Guarda la spec fusionada en brain/specs/ como contrato, para que las próximas specs no lo contradigan."""
+        dir_specs = os.path.join(self.raiz, 'brain', 'specs')
+        escribir_texto(os.path.join(dir_specs, f'{id}.md'), self.almacen.leer_archivo(id, 'spec.md'))
+        indice = os.path.join(dir_specs, 'INDICE.md')
+        if not os.path.exists(indice):
+            escribir_texto(indice, '# Índice de specs fusionadas\n\nFormato: `- [T-xxx — título](T-xxx.md) · módulos: rutas`\n\n')
+        linea = f'- [{id} — {titulo or "sin título"}]({id}.md) · módulos: {", ".join(modulos) or "—"}\n'
+        escribir_texto(indice, linea, modo='a')
+        git(['add', os.path.join('brain', 'specs')], self.raiz)
+        git(['commit', '--quiet', '-m', f'docs: contrato de {id} en brain/specs'], self.raiz)
 
     # ---------- informe ----------
 

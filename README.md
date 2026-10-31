@@ -12,6 +12,7 @@ Inspirado en "Programar con agentes ya no basta: monta tu Software Factory" (Eri
 
 - [Inicio rápido](#inicio-rápido)
 - [Qué trae cada proyecto](#qué-trae-cada-proyecto)
+- [Cómo sabe cada agente hacer su trabajo](#cómo-sabe-cada-agente-hacer-su-trabajo)
 - [El brain: la memoria del proyecto](#el-brain-la-memoria-del-proyecto)
 - [El recorrido de una tarea](#el-recorrido-de-una-tarea)
 - [Para qué sirven las puertas](#para-qué-sirven-las-puertas)
@@ -50,9 +51,13 @@ mi-proyecto/
 │   ├── decisiones/      Un ADR por decisión
 │   ├── STACK.md         Stack, comandos y mapa de carpetas
 │   ├── PROYECTO.md      De qué trata el proyecto
+│   ├── procesos/        Los pasos obligatorios de cada agente en este proyecto
+│   ├── convenciones/    Tus reglas de código (por ejemplo, comentarios en español)
+│   ├── specs/           Los contratos de las tareas ya fusionadas
 │   └── catalogo.md      Guía de preguntas del agente arquitecto
 ├── .claude/
 │   ├── agents/          Los 9 agentes, cada uno con su rol y formato de entrega
+│   ├── skills/          El método de cada oficio: SDD, TDD, depuración, ADR, revisiones
 │   ├── commands/        /iniciar-proyecto, /planificar-mvp, /tarea, /estado
 │   └── settings.json    Lo que ningún agente puede hacer (push, merge, leer .env…)
 └── factory/
@@ -71,6 +76,36 @@ Hay dos clases de piezas:
 
 Los 9 agentes son: spec-writer, builder, cuatro revisores (seguridad, código, UX y UI), approver, clasificador de riesgo y arquitecto.
 
+## Cómo sabe cada agente hacer su trabajo
+
+Cada agente recibe tres capas de instrucciones, y cada una tiene su lugar:
+
+| Capa | Dónde vive | Qué dice | Quién la cambia |
+|---|---|---|---|
+| **Rol** | `.claude/agents/` | Quién es, qué puede tocar y el formato exacto de su entrega | Casi nunca: es el contrato con el conductor |
+| **Método (skill)** | `.claude/skills/` | Cómo se hace bien el oficio, en cualquier proyecto: qué es una buena spec, cómo es TDD de verdad | Rara vez: es conocimiento general |
+| **Proceso del proyecto** | `brain/procesos/` y `brain/convenciones/` | Los pasos obligatorios y las reglas de **este** proyecto, como tus gustos de código | Tú o el arquitecto, cuando quieran |
+
+**El conductor se las entrega en cada invocación.** Antes de lanzar un agente, el conductor lee su skill y su proceso y los pone al inicio del prompt. Así el agente no depende de decidir leerlos: los recibe siempre. Lo hacemos así porque Claude Code no carga las skills de un agente cuando se lanza con `claude -p --agent`, que es como trabaja la fábrica (lo comprobamos en una prueba).
+
+| Agente | Skill (método) | Proceso y reglas del proyecto |
+|---|---|---|
+| Spec-writer | `spec-driven-development` | `brain/procesos/spec-writer.md` (con la plantilla de la spec) |
+| Builder | `tdd` | `brain/procesos/builder.md` y `brain/convenciones/codigo.md` |
+| Revisor de código | `revision-de-codigo` | `brain/procesos/revisor-codigo.md` y `brain/convenciones/codigo.md` |
+| Revisor de seguridad | `revision-de-seguridad` (OWASP Top 10) | `brain/procesos/revisor-seguridad.md` |
+| Arquitecto | `registro-de-decisiones` | `brain/procesos/arquitecto.md` |
+| Spec-writer y builder, si la tarea es un error | además `depuracion-sistematica` | — |
+
+El approver, el clasificador de riesgo y los revisores de UX y UI trabajan con las instrucciones de su rol.
+
+**Las skills se apoyan en investigación conocida:**
+- **`spec-driven-development`**: GitHub Spec Kit, Kiro y la notación EARS de requisitos (Rolls-Royce). Exige que cada afirmación cite su fuente: el pedido, un ADR, un archivo existente o una spec anterior.
+- **`tdd`**: el Canon TDD y la Test Desiderata de Kent Beck, más las tres leyes de TDD.
+- **`revision-de-seguridad`**: OWASP Top 10.
+
+**Tus convenciones de código** están en `brain/convenciones/codigo.md`. La primera regla es que cada función y cada clase lleve un comentario en español que explique para qué sirve. El builder la cumple y el revisor de código la verifica. Además, el arquitecto configura el linter para que una puerta la compruebe sin IA. Agrega ahí tus demás gustos.
+
 ## El brain: la memoria del proyecto
 
 Los agentes de Claude **no recuerdan nada** de una sesión a otra: cada paso de la fábrica arranca en blanco. El brain es la memoria que les falta. Guarda lo que necesitaría saber cualquier persona nueva en el equipo antes de tocar el código: qué se decidió, con qué stack, para quién es el producto y qué reglas hay que respetar.
@@ -85,6 +120,9 @@ Vive en la carpeta `brain/`, dentro del repo y junto al código. Así viaja con 
 | `decisiones/` | Un ADR por decisión: qué se eligió, qué alternativas había y por qué |
 | `STACK.md` | Lenguajes, frameworks, comandos y mapa de carpetas |
 | `PROYECTO.md` | De qué trata el producto, para quién es y el alcance del MVP |
+| `procesos/` | Los pasos obligatorios de cada agente en este proyecto |
+| `convenciones/` | Tus reglas de código |
+| `specs/` | El contrato de cada tarea ya fusionada, con su índice |
 | `catalogo.md` | Las preguntas que usa el arquitecto para decidir el stack |
 
 ### Cómo se lee: carga selectiva
@@ -95,19 +133,20 @@ Ningún agente carga el brain completo. Primero lee `INDICE.md`, que es corto, y
 
 | Agente | Qué lee del brain |
 |---|---|
-| Spec-writer | El índice y los ADR que aplican a la tarea. Copia un resumen en la sección "Contexto relevante" de la spec |
-| Builder | **Nada directamente.** Recibe el contexto ya filtrado dentro de la spec |
-| Revisor de código | `STACK.md`, para comprobar que se respetan la arquitectura y el mapa de carpetas |
+| Spec-writer | El índice, los ADR que aplican y las specs anteriores que tocan lo mismo. Copia un resumen en la sección "Contexto relevante" de la spec |
+| Builder | Solo su proceso y tus convenciones, que le entrega el conductor. El resto le llega ya filtrado dentro de la spec |
+| Revisor de código | Su proceso, tus convenciones y `STACK.md`, para comprobar la arquitectura y el mapa de carpetas |
 | Revisor de UX | La sección "Para quién" de `PROYECTO.md` |
 | Arquitecto | Todo lo que necesite, porque es quien lo escribe |
 | Seguridad, UI, approver y riesgo | Nada: trabajan solo con la spec y el diff |
 
-El builder no lee el brain a propósito. Es el agente que más trabaja, así que conviene que reciba una sola vez lo que necesita, ya filtrado por el spec-writer, en lugar de buscarlo por su cuenta.
+El builder no busca en el brain a propósito. Es el agente que más trabaja, así que conviene que reciba una sola vez lo que necesita, ya filtrado por el spec-writer, en lugar de buscarlo por su cuenta.
 
 ### Quién lo escribe
 
 - El **arquitecto**, en `/iniciar-proyecto`: registra un ADR por cada decisión, completa `STACK.md` y `PROYECTO.md` y agrega cada línea al índice.
-- **Tú**, cuando cambia algo importante: una decisión no se borra, se escribe un ADR nuevo que la reemplaza.
+- **Tú**, cuando cambia algo importante: una decisión no se borra, se escribe un ADR nuevo que la reemplaza. También ajustas los procesos y tus convenciones cuando quieras.
+- El **conductor**, al fusionar cada tarea: guarda su spec en `brain/specs/` como contrato. Así la siguiente spec no contradice lo que ya existe.
 - Los agentes de la fábrica **no pueden** modificarlo. El builder tiene prohibido editar `brain/`, y los demás solo tienen permiso de lectura.
 
 ### Dos memorias distintas
@@ -126,8 +165,8 @@ Entre los agentes no hay una tercera memoria: ninguno hereda la conversación de
 El diagrama del inicio muestra las estaciones por las que pasa una tarea. Se lee de izquierda a derecha:
 
 1. **Entrada**: la tarea llega como texto, como log de error o como issue, y espera en cola a que se fusionen sus dependencias.
-2. **Spec writer**: consulta la memoria del proyecto (el brain) y escribe la spec con el contexto que aplica, los módulos que tocará y sus preguntas, si las tiene.
-3. **Builder**: implementa con TDD en su propio worktree, guiándose solo por la spec.
+2. **Spec writer**: consulta la memoria del proyecto (el brain) y escribe la spec con el contexto que aplica, los módulos que tocará y sus preguntas, si las tiene. La **puerta de spec** la revisa con código antes de seguir.
+3. **Builder**: implementa con TDD en su propio worktree, guiándose solo por la spec. La **puerta TDD** comprueba en sus commits que escribió el test antes que el código.
 4. **Puertas**: corren los tests y el lint del proyecto como comandos.
 5. **Revisores**: seguridad y código revisan siempre; UX y UI solo si el cambio toca el frontend. Trabajan en paralelo.
 6. **Approver**: solo entra si algún revisor rechazó. Decide si las correcciones van o si fueron falsos positivos.
@@ -152,6 +191,15 @@ Existen porque un agente puede decir "listo" y equivocarse. El builder puede cre
 - **Protegen a los revisores.** Las puertas corren antes que los revisores, así que ningún agente gasta tokens revisando código que ni siquiera pasa los tests.
 - **Dan el error exacto.** Si una puerta falla, el conductor le pasa al builder la salida del comando (los últimos 4.000 caracteres) para que corrija justo eso. El builder tiene prohibido modificar los tests para que pasen.
 - **Cuidan `main`.** Las puertas se repiten después de traer los últimos cambios de `main` a la rama de la tarea. Así, dos tareas que funcionan por separado no rompen nada al juntarse.
+
+**Dos puertas más que vienen con la fábrica.** Además de las puertas de tu proyecto, el conductor trae dos propias, que vigilan que los agentes sigan su método:
+
+| Puerta | Cuándo corre | Qué comprueba | Si falla |
+|---|---|---|---|
+| **Spec** | Después del spec-writer, antes del builder | Que estén todas las secciones de la plantilla. Que cada requisito tenga ID, notación EARS ("DEBE") y al menos un escenario Dado/cuando/entonces. Que cada línea cite su fuente. Que cada ADR, archivo y spec citado **exista de verdad**. Que no queden dudas sin pasar a preguntas | La spec vuelve al spec-writer con la lista de errores (máximo 2 veces; luego la tarea se detiene) |
+| **TDD** | Después del builder, antes de las demás puertas | Que el primer commit con tests vaya **solo con tests** y antes de cualquier código. Además, corre la puerta `tests` en ese commit para comprobar que de verdad fallaban | Se descarta el trabajo de la rama y el builder empieza de nuevo, esta vez con TDD |
+
+La puerta de spec es la que frena la invención: una referencia inventada no pasa, porque el conductor busca el archivo y no lo encuentra.
 
 **Cómo se configuran.** El agente arquitecto las define en `/iniciar-proyecto` según el stack que elijas, y quedan en `factory/config.json`. Por ejemplo, para un backend en Python:
 
