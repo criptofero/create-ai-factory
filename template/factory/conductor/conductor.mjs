@@ -492,8 +492,11 @@ export class Conductor {
       this.log(id, 'No se pudo fusionar: la carpeta principal no está limpia o no está en la rama principal');
       return 'espera';
     }
-    const titulo = (this.almacen.leerArchivo(id, 'spec.md').match(/^# (.+)$/m)?.[1] ?? id).slice(0, 100);
-    const merge = gitSeguro(['merge', '--no-ff', '-m', `${id}: ${titulo.replace(/^Spec\s+/, '')}`, t.rama], this.raiz);
+    const titulo = (this.almacen.leerArchivo(id, 'spec.md').match(/^# (.+)$/m)?.[1] ?? '')
+      .replace(/^Spec\s+/, '')
+      .replace(/^T-\d+\s*[—:-]?\s*/, '')
+      .slice(0, 100);
+    const merge = gitSeguro(['merge', '--no-ff', '-m', titulo ? `${id}: ${titulo}` : id, t.rama], this.raiz);
     if (!merge.ok) {
       gitSeguro(['merge', '--abort'], this.raiz);
       this.volver(id, `${this.principal} cambió y la fusión tiene conflictos. Se repite la integración.`);
