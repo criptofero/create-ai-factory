@@ -12,6 +12,7 @@ Inspirado en "Programar con agentes ya no basta: monta tu Software Factory" (Eri
 
 - [Inicio rápido](#inicio-rápido)
 - [Qué trae cada proyecto](#qué-trae-cada-proyecto)
+- [El brain: la memoria del proyecto](#el-brain-la-memoria-del-proyecto)
 - [El recorrido de una tarea](#el-recorrido-de-una-tarea)
 - [Para qué sirven las puertas](#para-qué-sirven-las-puertas)
 - [Cómo trabaja el conductor](#cómo-trabaja-el-conductor)
@@ -70,13 +71,63 @@ Hay dos clases de piezas:
 
 Los 9 agentes son: spec-writer, builder, cuatro revisores (seguridad, código, UX y UI), approver, clasificador de riesgo y arquitecto.
 
+## El brain: la memoria del proyecto
+
+Los agentes de Claude **no recuerdan nada** de una sesión a otra: cada paso de la fábrica arranca en blanco. El brain es la memoria que les falta. Guarda lo que necesitaría saber cualquier persona nueva en el equipo antes de tocar el código: qué se decidió, con qué stack, para quién es el producto y qué reglas hay que respetar.
+
+Vive en la carpeta `brain/`, dentro del repo y junto al código. Así viaja con el proyecto y git guarda la historia de cada decisión.
+
+### Qué guarda
+
+| Archivo | Qué contiene |
+|---|---|
+| `INDICE.md` | Una línea por documento o decisión, con etiquetas. Es lo único que los agentes leen completo |
+| `decisiones/` | Un ADR por decisión: qué se eligió, qué alternativas había y por qué |
+| `STACK.md` | Lenguajes, frameworks, comandos y mapa de carpetas |
+| `PROYECTO.md` | De qué trata el producto, para quién es y el alcance del MVP |
+| `catalogo.md` | Las preguntas que usa el arquitecto para decidir el stack |
+
+### Cómo se lee: carga selectiva
+
+Ningún agente carga el brain completo. Primero lee `INDICE.md`, que es corto, y luego abre **solo** los documentos relacionados con su tarea. Por ejemplo, para una tarea de login abre la decisión de autenticación, pero no la de diseño visual. Así el contexto de cada agente es pequeño y cada paso cuesta poco, aunque el proyecto acumule cientos de decisiones.
+
+### Quién lo lee
+
+| Agente | Qué lee del brain |
+|---|---|
+| Spec-writer | El índice y los ADR que aplican a la tarea. Copia un resumen en la sección "Contexto relevante" de la spec |
+| Builder | **Nada directamente.** Recibe el contexto ya filtrado dentro de la spec |
+| Revisor de código | `STACK.md`, para comprobar que se respetan la arquitectura y el mapa de carpetas |
+| Revisor de UX | La sección "Para quién" de `PROYECTO.md` |
+| Arquitecto | Todo lo que necesite, porque es quien lo escribe |
+| Seguridad, UI, approver y riesgo | Nada: trabajan solo con la spec y el diff |
+
+El builder no lee el brain a propósito. Es el agente que más trabaja, así que conviene que reciba una sola vez lo que necesita, ya filtrado por el spec-writer, en lugar de buscarlo por su cuenta.
+
+### Quién lo escribe
+
+- El **arquitecto**, en `/iniciar-proyecto`: registra un ADR por cada decisión, completa `STACK.md` y `PROYECTO.md` y agrega cada línea al índice.
+- **Tú**, cuando cambia algo importante: una decisión no se borra, se escribe un ADR nuevo que la reemplaza.
+- Los agentes de la fábrica **no pueden** modificarlo. El builder tiene prohibido editar `brain/`, y los demás solo tienen permiso de lectura.
+
+### Dos memorias distintas
+
+| | Brain | Expediente de la tarea |
+|---|---|---|
+| Dónde | `brain/` | `factory/tareas/T-xxx/` |
+| Qué recuerda | El proyecto: decisiones, stack y producto | Una tarea: pedido, spec, revisiones, costo e historial |
+| Cuánto dura | Siempre; está en git | Mientras dura la tarea; no se sube a git |
+| Quién lo usa | Los agentes, como contexto | El conductor, para saber en qué va cada tarea |
+
+Entre los agentes no hay una tercera memoria: ninguno hereda la conversación de otro. Todo lo que un agente necesita saber está en el brain o en el expediente de su tarea.
+
 ## El recorrido de una tarea
 
 El diagrama del inicio muestra las estaciones por las que pasa una tarea. Se lee de izquierda a derecha:
 
 1. **Entrada**: la tarea llega como texto, como log de error o como issue, y espera en cola a que se fusionen sus dependencias.
-2. **Spec writer**: lee el brain y escribe la spec, los módulos que tocará y sus preguntas, si las tiene.
-3. **Builder**: implementa con TDD en su propio worktree.
+2. **Spec writer**: consulta la memoria del proyecto (el brain) y escribe la spec con el contexto que aplica, los módulos que tocará y sus preguntas, si las tiene.
+3. **Builder**: implementa con TDD en su propio worktree, guiándose solo por la spec.
 4. **Puertas**: corren los tests y el lint del proyecto como comandos.
 5. **Revisores**: seguridad y código revisan siempre; UX y UI solo si el cambio toca el frontend. Trabajan en paralelo.
 6. **Approver**: solo entra si algún revisor rechazó. Decide si las correcciones van o si fueron falsos positivos.

@@ -24,6 +24,9 @@
     <marker id="flecha-verde" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M2 1L8 5L2 9" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+    <marker id="flecha-oro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#b89a3e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
     <style>
       .verde { fill: #34d399; font-size: 14px; font-weight: 600; }
       text { font-family: Inter, "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; }
@@ -56,21 +59,24 @@
   <text x="40" y="88" class="sub" font-size="14">Recorrido de una tarea</text>
 
   <!-- Brain -->
-  <rect x="330" y="36" width="290" height="64" rx="14" fill="#191506" stroke="#eab308" stroke-width="1.4"/>
+  <rect x="330" y="28" width="400" height="88" rx="14" fill="#191506" stroke="#eab308" stroke-width="1.4"/>
   <g stroke="#a88a1c" stroke-width="1.3" fill="none">
-    <path d="M356 76 L372 56 L392 66 L380 84 Z M372 56 L380 84"/>
+    <path d="M356 80 L372 60 L392 70 L380 88 Z M372 60 L380 88"/>
   </g>
-  <circle cx="356" cy="76" r="3" fill="#eab308"/>
-  <circle cx="372" cy="56" r="3" fill="#eab308"/>
-  <circle cx="392" cy="66" r="3.5" fill="#facc15"/>
-  <circle cx="380" cy="84" r="3" fill="#eab308"/>
-  <text x="412" y="64" fill="#facc15" font-size="22" font-weight="800">Brain</text>
-  <text x="412" y="86" class="sub" font-size="12.5">índice + ADRs, carga selectiva</text>
-  <g stroke="#6b5a17" stroke-width="1.3" stroke-dasharray="4 5" fill="none">
-    <path d="M400 100 V150 H310 V210"/>
-    <path d="M510 100 V210"/>
-    <path d="M620 68 H905 V115"/>
+  <circle cx="356" cy="80" r="3" fill="#eab308"/>
+  <circle cx="372" cy="60" r="3" fill="#eab308"/>
+  <circle cx="392" cy="70" r="3.5" fill="#facc15"/>
+  <circle cx="380" cy="88" r="3" fill="#eab308"/>
+  <text x="412" y="60" fill="#facc15" font-size="22" font-weight="800">Brain <tspan fill="#d6b65a" font-size="16" font-weight="600">· memoria del proyecto</tspan></text>
+  <text x="412" y="84" class="sub" font-size="13">Decisiones (ADR), stack, producto y reglas</text>
+  <text x="412" y="103" class="sub" font-size="13">Cada agente carga solo lo que su tarea necesita</text>
+  <g stroke="#8a7220" stroke-width="1.3" stroke-dasharray="4 5" fill="none">
+    <path d="M380 116 V206" marker-end="url(#flecha-oro)"/>
+    <path d="M730 72 H905 V111" marker-end="url(#flecha-oro)"/>
   </g>
+  <text x="370" y="168" text-anchor="end" fill="#b89a3e" font-size="13">lee el índice y los ADR que aplican</text>
+  <text x="915" y="100" fill="#b89a3e" font-size="13">stack y usuario</text>
+  <text class="sub" x="510" y="200" text-anchor="middle">contexto vía la spec</text>
 
   <!-- Conectores principales -->
   <path class="linea" d="M190 250 H226" marker-end="url(#flecha)"/>
