@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1800" height="600" viewBox="0 0 1800 600" role="img" aria-labelledby="t d">
   <title id="t">IA Factory: recorrido de una tarea</title>
-  <desc id="d">Entrada, spec writer, builder, puertas, cuatro revisores en paralelo, approver, riesgo y fusión en main o aprobación humana. El brain alimenta a los agentes, las correcciones vuelven al builder y el conductor en Python orquesta todo.</desc>
+  <desc id="d">Entrada, spec writer, puerta de spec, builder, puerta TDD, puertas, cuatro revisores en paralelo, approver, riesgo y fusión en main o aprobación humana. El brain alimenta a los agentes, las correcciones vuelven al builder y el conductor en Python orquesta todo.</desc>
   <defs>
     <pattern id="puntos" width="28" height="28" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1" fill="#1c2433"/>
@@ -102,6 +102,20 @@
   <path d="M1110 288 V440 H510 V294" stroke="#ef4444" stroke-width="1.6" fill="none" marker-end="url(#flecha-roja)"/>
   <circle cx="705" cy="440" r="3" fill="#ef4444"/>
   <text x="808" y="466" text-anchor="middle" fill="#f87171" font-size="13.5">Vuelve con el error exacto o las correcciones · máximo 3 vueltas</text>
+
+  <!-- Puertas de spec y TDD (código, sin IA) -->
+  <g>
+    <circle cx="408" cy="250" r="12" fill="#0a0e15" stroke="#38bdf8" stroke-width="1.6"/>
+    <path d="M402.5 250.5 L406.5 254.5 L413.5 246" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M408 262 V292" stroke="#1f5a7a" stroke-width="1.2" stroke-dasharray="3 4"/>
+    <text class="codigo" x="408" y="312" text-anchor="middle">⚙ puerta de spec</text>
+    <text class="sub" x="408" y="330" text-anchor="middle" font-size="12">plantilla · EARS · fuentes</text>
+    <circle cx="608" cy="250" r="12" fill="#0a0e15" stroke="#38bdf8" stroke-width="1.6"/>
+    <path d="M602.5 250.5 L606.5 254.5 L613.5 246" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M608 262 V292" stroke="#1f5a7a" stroke-width="1.2" stroke-dasharray="3 4"/>
+    <text class="codigo" x="608" y="312" text-anchor="middle">⚙ puerta TDD</text>
+    <text class="sub" x="608" y="330" text-anchor="middle" font-size="12">rojo antes que verde</text>
+  </g>
 
   <!-- Entrada -->
   <rect class="caja" x="40" y="212" width="150" height="76" rx="14"/>
