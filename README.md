@@ -4,6 +4,10 @@ Crea un proyecto de software nuevo dentro de una **IA Factory**: un harness con 
 
 Inspirado en "Programar con agentes ya no basta: monta tu Software Factory" (Eric Risco).
 
+<p align="center">
+  <img src="docs/pipeline.svg" alt="Recorrido de una tarea en la IA Factory: entrada, spec writer, builder, puertas, revisores, approver, riesgo y fusión, con el brain arriba y el conductor abajo" width="100%">
+</p>
+
 ## Contenido
 
 - [Inicio rápido](#inicio-rápido)
@@ -67,27 +71,20 @@ Los 9 agentes son: spec-writer, builder, cuatro revisores (seguridad, código, U
 
 ## El recorrido de una tarea
 
-Una tarea entra como texto, como log de error o como issue, y pasa por estas estaciones:
+El diagrama del inicio muestra las estaciones por las que pasa una tarea. Se lee de izquierda a derecha:
 
-```mermaid
-flowchart TD
-    A[Tarea en cola<br/>espera sus dependencias] --> B[Spec-writer<br/>spec, módulos y preguntas]
-    B --> C[Builder<br/>TDD en su propio worktree]
-    C --> D{Puertas<br/>tests y lint como comandos}
-    D -- fallan --> V[Vuelve al builder<br/>con el error exacto]
-    D -- pasan --> E{Revisores en paralelo<br/>approver solo si alguien rechaza}
-    E -- corregir --> V
-    V --> C
-    E -- aprobado --> F[Integración<br/>trae main y repite puertas]
-    F --> G{Riesgo<br/>reglas primero, agente si no deciden}
-    G -- menor --> H[Fusión en main]
-    G -- crítico --> I[Espera tu aprobación]
+1. **Entrada**: la tarea llega como texto, como log de error o como issue, y espera en cola a que se fusionen sus dependencias.
+2. **Spec writer**: lee el brain y escribe la spec, los módulos que tocará y sus preguntas, si las tiene.
+3. **Builder**: implementa con TDD en su propio worktree.
+4. **Puertas**: corren los tests y el lint del proyecto como comandos.
+5. **Revisores**: seguridad y código revisan siempre; UX y UI solo si el cambio toca el frontend. Trabajan en paralelo.
+6. **Approver**: solo entra si algún revisor rechazó. Decide si las correcciones van o si fueron falsos positivos.
+7. **¿Riesgo?**: antes, la integración trae `main` a la rama y repite las puertas. Luego `riesgo.json` decide primero, y el agente clasifica solo si las reglas no alcanzan.
+8. **Salida**: un cambio menor se fusiona solo en `main`; uno crítico espera tu aprobación.
 
-    classDef agente fill:#EEEDFE,stroke:#534AB7,color:#26215C
-    class B,C,E agente
-```
+La línea roja es el ciclo de corrección. Si fallan las puertas o el approver pide correcciones, la tarea vuelve al builder con el error exacto. Si supera el máximo de vueltas (3 por defecto), se detiene.
 
-En morado van los pasos que hace un agente de Claude y cuestan tokens. El resto lo hace el código del conductor y no cuesta nada. Si la tarea supera el máximo de vueltas de corrección (3 por defecto), se detiene.
+Los pasos marcados con ✳ los hace un agente de Claude (Opus o Sonnet) y cuestan tokens. Las puertas, la integración y las reglas de riesgo las hace el código del conductor y no cuestan nada.
 
 ## Cómo trabaja el conductor
 
