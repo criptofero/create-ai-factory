@@ -1,0 +1,914 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body><title>Manual de la IA Factory</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Plano de taller: una columna de lectura, con diagramas que se salen a lo ancho. Colores de los nodos iguales al diagrama del README. */
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --panel-2: #eef1f6; --line: #d6dbe4;
+  --fg: #141a26; --muted: #5a6478;
+  --accent: #2f5fd0; --accent-soft: #e3eafb;
+  --code: #0e7490; --code-soft: #dff3f7;
+  --ia: #c2562a; --ia-soft: #fbe9e1;
+  --brain: #9a7a12; --brain-soft: #f8f0d6;
+  --bad: #c0362c; --bad-soft: #fbe4e1;
+  --good: #1f8a5b; --good-soft: #dff4ea;
+  --human: #6d4bc4; --human-soft: #ece6fa;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0f17; --panel: #121925; --panel-2: #0f1520; --line: #253046;
+  --fg: #e9edf4; --muted: #95a0b5;
+  --accent: #6d95f5; --accent-soft: #16223b;
+  --code: #38bdf8; --code-soft: #0c2230;
+  --ia: #f0855a; --ia-soft: #2a1710;
+  --brain: #e2b93b; --brain-soft: #241d08;
+  --bad: #f87171; --bad-soft: #2b1214;
+  --good: #34d399; --good-soft: #0e2219;
+  --human: #a78bfa; --human-soft: #1d1633;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0b0f17; --panel: #121925; --panel-2: #0f1520; --line: #253046;
+  --fg: #e9edf4; --muted: #95a0b5;
+  --accent: #6d95f5; --accent-soft: #16223b;
+  --code: #38bdf8; --code-soft: #0c2230;
+  --ia: #f0855a; --ia-soft: #2a1710;
+  --brain: #e2b93b; --brain-soft: #241d08;
+  --bad: #f87171; --bad-soft: #2b1214;
+  --good: #34d399; --good-soft: #0e2219;
+  --human: #a78bfa; --human-soft: #1d1633;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.62 var(--f-body); }
+.envoltura { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.3rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: 1.15rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--f-mono); font-size: 0.88em; }
+:not(pre) > code { background: var(--panel-2); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.etiqueta { font: 600 0.74rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.seccion { display: grid; gap: 20px; margin-top: 72px; }
+.intro { color: var(--muted); font-size: 1.08rem; }
+
+/* Cabecera */
+.cabecera { display: grid; gap: 18px; }
+.cabecera .lead { font-size: 1.18rem; max-width: 60ch; }
+.indice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.indice a { text-decoration: none; color: var(--fg); background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; font-size: 0.9rem; }
+.indice a:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Leyenda de quién hace cada cosa */
+.leyenda { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 0.9rem; color: var(--muted); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 600 0.78rem var(--f-mono); padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.chip.codigo { background: var(--code-soft); color: var(--code); }
+.chip.ia { background: var(--ia-soft); color: var(--ia); }
+.chip.humano { background: var(--human-soft); color: var(--human); }
+.chip.brain { background: var(--brain-soft); color: var(--brain); }
+.chip.bien { background: var(--good-soft); color: var(--good); }
+
+/* Diagrama del README */
+.lienzo { overflow-x: auto; border-radius: 18px; border: 1px solid var(--line); background: #0a0e15; }
+.lienzo svg { display: block; width: 100%; min-width: 980px; height: auto; }
+.pie { font-size: 0.88rem; color: var(--muted); }
+
+/* Guías y sensores */
+.dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.bloque { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.bloque ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.bloque.guia { border-top: 3px solid var(--brain); }
+.bloque.sensor { border-top: 3px solid var(--code); }
+
+/* Árbol de carpetas */
+.arbol { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+.arbol table { border-collapse: collapse; width: 100%; min-width: 620px; }
+.arbol td { padding: 9px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.arbol tr:last-child td { border-bottom: 0; }
+.arbol td:first-child { font-family: var(--f-mono); font-size: 0.86rem; white-space: pre; color: var(--fg); width: 1%; }
+.arbol td:nth-child(2) { width: 1%; white-space: nowrap; }
+.arbol td:last-child { color: var(--muted); font-size: 0.94rem; }
+
+/* Recorrido */
+.mapa-pasos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mapa-pasos a { text-decoration: none; font: 500 0.82rem var(--f-mono); padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.mapa-pasos a.codigo { border-color: color-mix(in srgb, var(--code) 45%, var(--line)); }
+.mapa-pasos a.ia { border-color: color-mix(in srgb, var(--ia) 45%, var(--line)); }
+.mapa-pasos a.humano { border-color: color-mix(in srgb, var(--human) 45%, var(--line)); }
+.mapa-pasos a:hover { background: var(--accent-soft); }
+.mapa-pasos .flecha { color: var(--muted); font-size: 0.8rem; }
+.pasos { display: grid; gap: 0; counter-reset: paso; }
+.paso { display: grid; grid-template-columns: 46px 1fr; gap: 0 16px; scroll-margin-top: 20px; }
+.paso .riel { display: flex; flex-direction: column; align-items: center; }
+.paso .num { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 600 0.92rem var(--f-mono); border: 2px solid var(--line); background: var(--panel); color: var(--fg); flex: none; }
+.paso.codigo .num { border-color: var(--code); color: var(--code); }
+.paso.ia .num { border-color: var(--ia); color: var(--ia); }
+.paso.humano .num { border-color: var(--human); color: var(--human); }
+.paso.fin .num { border-color: var(--good); color: var(--good); }
+.paso .riel::after { content: ""; flex: 1; width: 2px; background: var(--line); margin: 4px 0; }
+.paso:last-child .riel::after { display: none; }
+.tarjeta { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; display: grid; gap: 12px; min-width: 0; }
+.tarjeta .titulo { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.campos { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.campo { display: grid; gap: 3px; min-width: 0; flex: 1 1 260px; align-content: start; }
+.campo p { font-size: 0.94rem; }
+.campo.cumple { background: var(--code-soft); border-radius: 10px; padding: 10px 12px; flex-basis: 100%; }
+.campo.cumple .etiqueta { color: var(--code); }
+.campo.falla .etiqueta { color: var(--bad); }
+
+/* Mecanismos */
+.mecanismos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.mecanismo { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.mecanismo .donde { font: 0.8rem var(--f-mono); color: var(--muted); overflow-wrap: anywhere; }
+.mecanismo .n { font: 600 0.78rem var(--f-mono); color: var(--accent); }
+
+/* Bloques de código */
+pre { margin: 0; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font: 0.84rem/1.55 var(--f-mono); color: var(--fg); }
+pre .c { color: var(--muted); }
+pre .h { color: var(--accent); font-weight: 500; }
+pre .b { color: var(--brain); }
+
+/* Estados */
+.estados { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow-x: auto; }
+.estados svg { display: block; min-width: 860px; width: 100%; height: auto; }
+
+/* Hexagonal */
+.hexa { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .hexa { grid-template-columns: 1fr; } }
+.hexa-dibujo { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.hexa-dibujo svg { display: block; width: 100%; height: auto; }
+.acoples { display: grid; gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.acople { display: grid; grid-template-columns: 170px 1fr; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.acople:last-child { border-bottom: 0; }
+.acople .donde { font: 500 0.82rem var(--f-mono); color: var(--brain); overflow-wrap: anywhere; }
+.acople p { font-size: 0.95rem; }
+@media (max-width: 620px) { .acople { grid-template-columns: 1fr; gap: 4px; } }
+.aviso { background: var(--brain-soft); border: 1px solid color-mix(in srgb, var(--brain) 40%, var(--line)); border-radius: 12px; padding: 12px 16px; font-size: 0.94rem; }
+
+/* Ejemplo */
+.ejemplo { display: grid; gap: 0; }
+.ejemplo .fila { display: grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.ejemplo .fila:last-child { border-bottom: 0; }
+.ejemplo .fila p { font-size: 0.95rem; }
+.ejemplo .fila .chip { justify-self: start; align-self: start; margin-top: 2px; }
+@media (max-width: 560px) { .ejemplo .fila { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Comandos */
+.comandos { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+.comandos table { border-collapse: collapse; width: 100%; min-width: 600px; }
+.comandos th, .comandos td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 0.93rem; }
+.comandos th { font: 600 0.74rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: var(--panel-2); }
+.comandos td:first-child { font-family: var(--f-mono); font-size: 0.84rem; white-space: nowrap; }
+.comandos tr:last-child td { border-bottom: 0; }
+
+/* Para enseñar */
+.cinco { counter-reset: f; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cinco li { counter-increment: f; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: baseline; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.cinco li::before { content: counter(f); font: 800 1.3rem var(--f-display); color: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="envoltura">
+
+<header class="cabecera">
+  <span class="etiqueta">create-ai-factory · v0.2 · Python</span>
+  <h1>Manual de la IA Factory</h1>
+  <p class="lead">Cómo funciona el harness por dentro: qué pasa con una tarea desde que la escribes hasta que llega a <code>main</code>, qué obliga a que cada paso se cumpla y dónde encaja una arquitectura hexagonal.</p>
+  <div class="leyenda">
+    <span><span class="chip codigo">código</span> lo hace el conductor, sin IA</span>
+    <span><span class="chip ia">IA</span> lo hace un agente de Claude</span>
+    <span><span class="chip humano">tú</span> decides o respondes</span>
+    <span><span class="chip brain">brain</span> memoria del proyecto</span>
+  </div>
+  <nav class="indice" aria-label="Contenido">
+    <a href="#idea">La idea</a>
+    <a href="#piezas">Las piezas</a>
+    <a href="#recorrido">El recorrido</a>
+    <a href="#cumplir">Qué obliga a cumplir</a>
+    <a href="#conductor">El conductor</a>
+    <a href="#hexagonal">Arquitectura hexagonal</a>
+    <a href="#ejemplo">Ejemplo completo</a>
+    <a href="#comandos">Comandos</a>
+    <a href="#ensenar">Para enseñarlo</a>
+  </nav>
+</header>
+
+<section class="seccion" id="idea">
+  <span class="etiqueta">1 · La idea</span>
+  <h2>Un harness son guías antes y sensores después</h2>
+  <p>El modelo de IA es el motor. El harness es todo lo que lo rodea para que su trabajo sea confiable: lo que el agente sabe <strong>antes</strong> de actuar, y lo que se comprueba <strong>después</strong> de que actúa. Un agente puede equivocarse; el harness hace que el error se detecte, se devuelva y se corrija antes de llegar a <code>main</code>.</p>
+  <div class="dos">
+    <div class="bloque guia">
+      <span class="chip brain" style="justify-self:start">Guías · antes de actuar</span>
+      <p>Le dicen al agente qué hacer y cómo. Previenen errores.</p>
+      <ul>
+        <li><code>CLAUDE.md</code>: reglas que se cargan siempre</li>
+        <li><code>.claude/agents/</code>: el rol de cada agente</li>
+        <li><code>.claude/skills/</code>: el método (SDD, TDD, revisión)</li>
+        <li><code>brain/procesos/</code>: los pasos obligatorios en este proyecto</li>
+        <li><code>brain/decisiones/</code> y <code>brain/specs/</code>: lo que ya se decidió</li>
+        <li>La spec: el contrato que recibe el builder</li>
+      </ul>
+    </div>
+    <div class="bloque sensor">
+      <span class="chip codigo" style="justify-self:start">Sensores · después de actuar</span>
+      <p>Revisan lo que el agente hizo. Detectan errores y los devuelven.</p>
+      <ul>
+        <li>Puerta de spec: plantilla, EARS y fuentes que existen</li>
+        <li>Puerta TDD: el test falló antes de existir el código</li>
+        <li>Puertas del proyecto: lint, tipos, tests, arquitectura</li>
+        <li>Revisores de seguridad, código, UX y UI</li>
+        <li>Reglas de riesgo y tu aprobación</li>
+      </ul>
+    </div>
+  </div>
+  <p>La pieza que une las dos es el <strong>conductor</strong>: un programa en Python, sin IA, que decide el orden, lanza cada agente con lo justo, corre los sensores y devuelve los errores. Como es código, el orden de los pasos no depende de que un agente “se acuerde”.</p>
+</section>
+
+<section class="seccion" id="piezas">
+  <span class="etiqueta">2 · Las piezas</span>
+  <h2>Qué trae cada proyecto y para qué sirve</h2>
+  <p class="intro">Esto es lo que instala <code>uvx … create-ai-factory mi-proyecto</code>. Tu código de producto (por ejemplo <code>backend/</code> y <code>frontend/</code>) vive al lado y la fábrica lo trabaja.</p>
+  <div class="arbol"><table>
+    <tr><td>CLAUDE.md</td><td><span class="chip brain">guía</span></td><td>Reglas cortas que lee cualquier sesión de Claude: “siempre”, “nunca” y el stack. Máximo unas 25 líneas de stack, porque se carga siempre y cuesta tokens.</td></tr>
+    <tr><td>.claude/agents/</td><td><span class="chip ia">rol</span></td><td>9 agentes: spec-writer, builder, 4 revisores, approver, clasificador de riesgo y arquitecto. Cada uno dice quién es, sus reglas que no se negocian y el JSON que debe entregar.</td></tr>
+    <tr><td>.claude/skills/</td><td><span class="chip ia">método</span></td><td>6 skills: cómo se escribe una spec, cómo se hace TDD, cómo se depura, cómo se revisa código y seguridad, cómo se registra una decisión. Sirven para cualquier proyecto.</td></tr>
+    <tr><td>.claude/commands/</td><td><span class="chip humano">atajos</span></td><td><code>/iniciar-proyecto</code>, <code>/planificar-mvp</code>, <code>/tarea</code>, <code>/estado</code>.</td></tr>
+    <tr><td>brain/</td><td><span class="chip brain">memoria</span></td><td>La memoria del proyecto, en archivos. Ningún agente recuerda nada entre pasos: lo que importa queda aquí.</td></tr>
+    <tr><td>  INDICE.md</td><td></td><td>El mapa. Los agentes leen esto primero y abren solo lo que aplica a su tarea.</td></tr>
+    <tr><td>  PROYECTO.md · STACK.md</td><td></td><td>Qué es el producto, para quién, y con qué se construye (incluido el mapa de carpetas).</td></tr>
+    <tr><td>  decisiones/ADR-xxxx.md</td><td></td><td>Cada decisión técnica con su razón y las alternativas descartadas.</td></tr>
+    <tr><td>  procesos/</td><td></td><td>Los pasos obligatorios de cada agente en este proyecto. Tú los ajustas.</td></tr>
+    <tr><td>  convenciones/codigo.md</td><td></td><td>Tus gustos de código, por ejemplo el comentario en español de cada función y clase.</td></tr>
+    <tr><td>  specs/</td><td></td><td>Las specs ya fusionadas: el contrato vigente. La próxima spec no puede contradecirlas.</td></tr>
+    <tr><td>  catalogo.md</td><td></td><td>Las preguntas técnicas que el arquitecto te hace al iniciar.</td></tr>
+    <tr><td>factory/conductor/</td><td><span class="chip codigo">motor</span></td><td>El conductor en Python, solo librería estándar: <code>cli.py</code> (comandos), <code>conductor.py</code> (el ciclo), <code>puerta_spec.py</code>, <code>riesgo.py</code>, <code>runner.py</code> (lanza <code>claude -p</code>).</td></tr>
+    <tr><td>factory/config.json</td><td><span class="chip codigo">ajustes</span></td><td>Puertas, carriles en paralelo, vueltas máximas, presupuestos, modelo y permisos de cada agente.</td></tr>
+    <tr><td>factory/riesgo.json</td><td><span class="chip codigo">reglas</span></td><td>Qué rutas son críticas (siempre te pregunta) y cuáles son menores (se fusionan solas).</td></tr>
+    <tr><td>factory/tareas/T-007/</td><td><span class="chip codigo">estado</span></td><td>Todo lo de una tarea: <code>tarea.md</code>, <code>estado.json</code>, <code>spec.md</code>, <code>preguntas.md</code>, <code>puertas.log</code>, <code>revisiones/</code>, <code>riesgo.json</code>, <code>bitacora.log</code>.</td></tr>
+  </table></div>
+</section>
+
+<section class="seccion" id="recorrido">
+  <span class="etiqueta">3 · El recorrido</span>
+  <h2>Una tarea, paso a paso</h2>
+  <p class="intro">El diagrama del README resume el viaje. Debajo está cada paso con lo que recibe, lo que entrega, qué lo obliga a cumplirse y qué pasa si falla.</p>
+  <div class="lienzo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 600" role="img" aria-labelledby="t d">
+  <title id="t">IA Factory: recorrido de una tarea</title>
+  <desc id="d">Entrada, spec writer, puerta de spec, builder, puerta TDD, puertas, cuatro revisores en paralelo, approver, riesgo y fusión en main o aprobación humana. El brain alimenta a los agentes, las correcciones vuelven al builder y el conductor en Python orquesta todo.</desc>
+  <defs>
+    <pattern id="puntos" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#1c2433"/>
+    </pattern>
+    <radialGradient id="halo" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#16233a" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0a0e15" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="brillo" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <marker id="flecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7b8599" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="flecha-roja" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#ef4444" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="flecha-azul" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="flecha-verde" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="flecha-oro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#b89a3e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .lienzo .verde { fill: #34d399; font-size: 14px; font-weight: 600; }
+      .lienzo text { font-family: Inter, "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; }
+      .lienzo .caja { fill: #121925; stroke: #2a3346; stroke-width: 1.2; }
+      .lienzo .tit { fill: #f3f5f9; font-size: 21px; font-weight: 700; }
+      .lienzo .tit-s { fill: #f3f5f9; font-size: 18px; font-weight: 700; }
+      .lienzo .sub { fill: #8b95a8; font-size: 13px; }
+      .lienzo .opus { fill: #f0855a; font-size: 14px; font-weight: 600; }
+      .lienzo .sonnet { fill: #f5a65b; font-size: 14px; font-weight: 600; }
+      .lienzo .codigo { fill: #38bdf8; font-size: 14px; font-weight: 600; }
+      .lienzo .azul { fill: #60a5fa; font-size: 14px; font-weight: 600; }
+      .lienzo .morado { fill: #a78bfa; font-size: 14px; font-weight: 600; }
+      .lienzo .linea { stroke: #4b5568; stroke-width: 1.5; fill: none; }
+      .lienzo .pill { fill: #101b2c; stroke: #1f3a5c; stroke-width: 1; }
+      .lienzo .pill-t { fill: #9fb4d0; font-size: 13px; }
+    
+    </style>
+  </defs>
+
+  <!-- Fondo -->
+  <rect width="1800" height="600" rx="22" fill="#0a0e15"/>
+  <rect width="1800" height="600" rx="22" fill="url(#puntos)"/>
+  <rect width="1800" height="600" rx="22" fill="url(#halo)"/>
+  <path d="M0 470 H160 L190 440 H330" stroke="#14233a" stroke-width="1.2" fill="none"/>
+  <path d="M1800 140 H1720 L1690 110 H1600" stroke="#14233a" stroke-width="1.2" fill="none"/>
+  <circle cx="330" cy="440" r="3" fill="#1d3a63"/>
+  <circle cx="1600" cy="110" r="3" fill="#1d3a63"/>
+
+  <!-- Título -->
+  <text x="40" y="62" fill="#f3f5f9" font-size="26" font-weight="800">IA Factory</text>
+  <text x="40" y="88" class="sub" font-size="14">Recorrido de una tarea</text>
+
+  <!-- Brain -->
+  <rect x="330" y="28" width="400" height="88" rx="14" fill="#191506" stroke="#eab308" stroke-width="1.4"/>
+  <g stroke="#a88a1c" stroke-width="1.3" fill="none">
+    <path d="M356 80 L372 60 L392 70 L380 88 Z M372 60 L380 88"/>
+  </g>
+  <circle cx="356" cy="80" r="3" fill="#eab308"/>
+  <circle cx="372" cy="60" r="3" fill="#eab308"/>
+  <circle cx="392" cy="70" r="3.5" fill="#facc15"/>
+  <circle cx="380" cy="88" r="3" fill="#eab308"/>
+  <text x="412" y="60" fill="#facc15" font-size="22" font-weight="800">Brain <tspan fill="#d6b65a" font-size="16" font-weight="600">· memoria del proyecto</tspan></text>
+  <text x="412" y="84" class="sub" font-size="13">Decisiones (ADR), stack, producto y reglas</text>
+  <text x="412" y="103" class="sub" font-size="13">Cada agente carga solo lo que su tarea necesita</text>
+  <g stroke="#8a7220" stroke-width="1.3" stroke-dasharray="4 5" fill="none">
+    <path d="M380 116 V206" marker-end="url(#flecha-oro)"/>
+    <path d="M730 72 H905 V111" marker-end="url(#flecha-oro)"/>
+  </g>
+  <text x="370" y="168" text-anchor="end" fill="#b89a3e" font-size="13">lee el índice y los ADR que aplican</text>
+  <text x="915" y="100" fill="#b89a3e" font-size="13">stack y usuario</text>
+  <text class="sub" x="510" y="200" text-anchor="middle">contexto vía la spec</text>
+
+  <!-- Conectores principales -->
+  <path class="linea" d="M190 250 H226" marker-end="url(#flecha)"/>
+  <path class="linea" d="M390 250 H426" marker-end="url(#flecha)"/>
+  <path class="linea" d="M590 250 H626" marker-end="url(#flecha)"/>
+  <path class="linea" d="M780 250 H800 M800 145 V355"/>
+  <path class="linea" d="M800 145 H816" marker-end="url(#flecha)"/>
+  <path class="linea" d="M800 215 H816" marker-end="url(#flecha)"/>
+  <path class="linea" d="M800 285 H816" marker-end="url(#flecha)"/>
+  <path class="linea" d="M800 355 H816" marker-end="url(#flecha)"/>
+  <path class="linea" d="M990 145 H1010 M990 215 H1010 M990 285 H1010 M990 355 H1010 M1010 145 V355"/>
+  <path class="linea" d="M1010 250 H1026" marker-end="url(#flecha)"/>
+  <path class="linea" d="M1190 250 H1226" stroke="#3b82f6" style="stroke:#3b82f6" marker-end="url(#flecha-azul)"/>
+  <path class="linea" d="M1390 250 H1410 M1410 195 V305" style="stroke:#3b82f6"/>
+  <path class="linea" d="M1410 195 H1426" style="stroke:#3b82f6" marker-end="url(#flecha-azul)"/>
+  <path class="linea" d="M1410 305 H1426" style="stroke:#3b82f6" marker-end="url(#flecha-azul)"/>
+  <circle cx="800" cy="250" r="3" fill="#7b8599"/>
+  <circle cx="1010" cy="250" r="3" fill="#7b8599"/>
+  <circle cx="1410" cy="250" r="3" fill="#3b82f6"/>
+
+  <!-- Ciclo de corrección -->
+  <path d="M705 288 V440" stroke="#ef4444" stroke-width="1.6" fill="none"/>
+  <path d="M1110 288 V440 H510 V294" stroke="#ef4444" stroke-width="1.6" fill="none" marker-end="url(#flecha-roja)"/>
+  <circle cx="705" cy="440" r="3" fill="#ef4444"/>
+  <text x="808" y="466" text-anchor="middle" fill="#f87171" font-size="13.5">Vuelve con el error exacto o las correcciones · máximo 3 vueltas</text>
+
+  <!-- Puertas de spec y TDD (código, sin IA) -->
+  <g>
+    <circle cx="408" cy="250" r="12" fill="#0a0e15" stroke="#38bdf8" stroke-width="1.6"/>
+    <path d="M402.5 250.5 L406.5 254.5 L413.5 246" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M408 262 V292" stroke="#1f5a7a" stroke-width="1.2" stroke-dasharray="3 4"/>
+    <text class="codigo" x="408" y="312" text-anchor="middle">⚙ puerta de spec</text>
+    <text class="sub" x="408" y="330" text-anchor="middle" font-size="12">plantilla · EARS · fuentes</text>
+    <circle cx="608" cy="250" r="12" fill="#0a0e15" stroke="#38bdf8" stroke-width="1.6"/>
+    <path d="M602.5 250.5 L606.5 254.5 L613.5 246" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M608 262 V292" stroke="#1f5a7a" stroke-width="1.2" stroke-dasharray="3 4"/>
+    <text class="codigo" x="608" y="312" text-anchor="middle">⚙ puerta TDD</text>
+    <text class="sub" x="608" y="330" text-anchor="middle" font-size="12">rojo antes que verde</text>
+  </g>
+
+  <!-- Entrada -->
+  <rect class="caja" x="40" y="212" width="150" height="76" rx="14"/>
+  <text class="tit" x="115" y="244" text-anchor="middle">Entrada</text>
+  <text class="sub" x="115" y="268" text-anchor="middle">texto · error · issue</text>
+
+  <!-- Spec writer -->
+  <rect class="caja" x="230" y="212" width="160" height="76" rx="14"/>
+  <text class="tit" x="310" y="244" text-anchor="middle">Spec writer</text>
+  <text class="opus" x="310" y="268" text-anchor="middle">✳ Opus</text>
+
+  <!-- Builder -->
+  <rect class="caja" x="430" y="212" width="160" height="76" rx="14"/>
+  <text class="tit" x="510" y="244" text-anchor="middle">Builder</text>
+  <text class="opus" x="510" y="268" text-anchor="middle">✳ Opus · TDD</text>
+
+  <!-- Puertas -->
+  <rect class="caja" x="630" y="212" width="150" height="76" rx="14"/>
+  <text class="tit" x="705" y="244" text-anchor="middle">Puertas</text>
+  <text class="codigo" x="705" y="268" text-anchor="middle">⚙ tests y lint</text>
+
+  <!-- Revisores -->
+  <rect class="caja" x="820" y="117" width="170" height="56" rx="12"/>
+  <text class="tit-s" x="905" y="140" text-anchor="middle">Seguridad</text>
+  <text class="sonnet" x="905" y="161" text-anchor="middle">✳ Sonnet</text>
+  <rect class="caja" x="820" y="187" width="170" height="56" rx="12"/>
+  <text class="tit-s" x="905" y="210" text-anchor="middle">Código</text>
+  <text class="sonnet" x="905" y="231" text-anchor="middle">✳ Sonnet</text>
+  <rect class="caja" x="820" y="257" width="170" height="56" rx="12"/>
+  <text class="tit-s" x="905" y="280" text-anchor="middle">UX</text>
+  <text class="sonnet" x="905" y="301" text-anchor="middle">✳ Sonnet · frontend</text>
+  <rect class="caja" x="820" y="327" width="170" height="56" rx="12"/>
+  <text class="tit-s" x="905" y="350" text-anchor="middle">UI</text>
+  <text class="sonnet" x="905" y="371" text-anchor="middle">✳ Sonnet · frontend</text>
+  <text class="sub" x="905" y="404" text-anchor="middle">en paralelo</text>
+
+  <!-- Approver -->
+  <text class="sub" x="1110" y="200" text-anchor="middle">solo si alguien rechaza</text>
+  <rect class="caja" x="1030" y="212" width="160" height="76" rx="14"/>
+  <text class="tit" x="1110" y="244" text-anchor="middle">Approver</text>
+  <text class="opus" x="1110" y="268" text-anchor="middle">✳ Opus</text>
+
+  <!-- Riesgo -->
+  <rect x="1262" y="160" width="96" height="30" rx="8" fill="#1a0c0e" stroke="#ef4444" stroke-width="1.3"/>
+  <text x="1310" y="180" text-anchor="middle" fill="#fca5a5" font-size="13">riesgo.json</text>
+  <rect x="1230" y="212" width="160" height="76" rx="14" fill="#3b82f6" opacity="0.55" filter="url(#brillo)"/>
+  <rect x="1230" y="212" width="160" height="76" rx="14" fill="#101a2b" stroke="#3b82f6" stroke-width="2"/>
+  <text class="tit" x="1310" y="244" text-anchor="middle">¿Riesgo?</text>
+  <text class="opus" x="1310" y="268" text-anchor="middle">reglas → ✳ Opus</text>
+
+  <!-- Salidas -->
+  <rect class="caja" x="1430" y="160" width="140" height="70" rx="14"/>
+  <text class="tit" x="1500" y="190" text-anchor="middle">Main</text>
+  <text class="azul" x="1500" y="214" text-anchor="middle">menor: directo</text>
+  <rect class="caja" x="1430" y="270" width="140" height="70" rx="14"/>
+  <text class="tit" x="1500" y="300" text-anchor="middle">Tú decides</text>
+  <text class="morado" x="1500" y="324" text-anchor="middle">crítico: apruebas</text>
+
+  <!-- Producción -->
+  <path class="linea" d="M1570 195 H1590 M1570 305 H1590 M1590 195 V305" style="stroke:#34d399"/>
+  <path class="linea" d="M1590 250 H1626" style="stroke:#34d399" marker-end="url(#flecha-verde)"/>
+  <circle cx="1590" cy="250" r="3" fill="#34d399"/>
+  <rect x="1630" y="212" width="140" height="76" rx="14" fill="#0e1d19" stroke="#34d399" stroke-width="1.4"/>
+  <g fill="none" stroke="#34d399" stroke-width="1.3">
+    <rect x="1688" y="168" width="24" height="9" rx="2"/>
+    <rect x="1688" y="181" width="24" height="9" rx="2"/>
+  </g>
+  <circle cx="1693" cy="172.5" r="1.3" fill="#34d399"/>
+  <circle cx="1693" cy="185.5" r="1.3" fill="#34d399"/>
+  <text class="tit" x="1700" y="244" text-anchor="middle">Producción</text>
+  <text class="verde" x="1700" y="268" text-anchor="middle">vía tu CI/CD</text>
+
+  <!-- Conductor -->
+  <rect x="40" y="500" width="1720" height="64" rx="14" fill="#0d1522" stroke="#1f3a5c" stroke-width="1.2"/>
+  <text x="62" y="527" fill="#f3f5f9" font-size="18" font-weight="700">Conductor</text>
+  <text x="62" y="549" class="sub">Python · sin IA · orquesta todo</text>
+  <rect class="pill" x="290" y="517" width="170" height="30" rx="15"/>
+  <text class="pill-t" x="375" y="536" text-anchor="middle">Cola y dependencias</text>
+  <rect class="pill" x="476" y="517" width="190" height="30" rx="15"/>
+  <text class="pill-t" x="571" y="536" text-anchor="middle">3 carriles en paralelo</text>
+  <rect class="pill" x="682" y="517" width="160" height="30" rx="15"/>
+  <text class="pill-t" x="762" y="536" text-anchor="middle">Choque de módulos</text>
+  <rect class="pill" x="858" y="517" width="250" height="30" rx="15"/>
+  <text class="pill-t" x="983" y="536" text-anchor="middle">Presupuesto por tarea y por día</text>
+  <rect class="pill" x="1124" y="517" width="165" height="30" rx="15"/>
+  <text class="pill-t" x="1206" y="536" text-anchor="middle">Estado en archivos</text>
+  <rect class="pill" x="1305" y="517" width="200" height="30" rx="15"/>
+  <text class="pill-t" x="1405" y="536" text-anchor="middle">Sin memoria entre pasos</text>
+</svg>
+</div>
+  <p class="pie">Desliza a los lados en pantallas pequeñas.</p>
+
+  <div class="mapa-pasos" aria-label="Saltar a un paso">
+    <a class="codigo" href="#p1">1 Entrada</a><span class="flecha">→</span>
+    <a class="codigo" href="#p2">2 Cola</a><span class="flecha">→</span>
+    <a class="ia" href="#p3">3 Spec</a><span class="flecha">→</span>
+    <a class="codigo" href="#p4">4 Puerta spec</a><span class="flecha">→</span>
+    <a class="codigo" href="#p5">5 Carril</a><span class="flecha">→</span>
+    <a class="ia" href="#p6">6 Builder</a><span class="flecha">→</span>
+    <a class="codigo" href="#p7">7 Puerta TDD</a><span class="flecha">→</span>
+    <a class="codigo" href="#p8">8 Puertas</a><span class="flecha">→</span>
+    <a class="ia" href="#p9">9 Revisores</a><span class="flecha">→</span>
+    <a class="ia" href="#p10">10 Approver</a><span class="flecha">→</span>
+    <a class="codigo" href="#p11">11 Integración</a><span class="flecha">→</span>
+    <a class="codigo" href="#p12">12 Riesgo</a><span class="flecha">→</span>
+    <a class="humano" href="#p13">13 Fusión</a><span class="flecha">→</span>
+    <a class="codigo" href="#p14">14 Registro</a><span class="flecha">→</span>
+    <a class="humano" href="#p15">15 Producción</a>
+  </div>
+
+  <div class="pasos">
+
+    <div class="paso codigo" id="p1"><div class="riel"><span class="num">1</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Entrada de la tarea</h3><span class="chip codigo">código</span></div>
+      <p>Escribes lo que quieres en lenguaje natural: <code>/tarea Guardar los mensajes que llegan por WhatsApp</code>. También puede entrar un error de producción (<code>--origen error</code>) o una tarea que depende de otra (<code>--depende T-003</code>).</p>
+      <div class="campos">
+        <div class="campo"><span class="etiqueta">Produce</span><p><code>factory/tareas/T-007/tarea.md</code> y <code>estado.json</code> con estado <code>en_cola</code>.</p></div>
+        <div class="campo"><span class="etiqueta">Detalle</span><p>Si el mismo error llega dos veces (misma <code>--huella</code>), no crea otra tarea: suma una ocurrencia a la que ya existe.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>El almacén asigna el ID y crea la carpeta. Nadie escribe directo en <code>main</code>: <code>CLAUDE.md</code> dice que todo cambio de código entra como tarea.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso codigo" id="p2"><div class="riel"><span class="num">2</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Cola y dependencias</h3><span class="chip codigo">código</span></div>
+      <p>Con <code>python factory/conductor/cli.py correr</code> el conductor recorre las tareas. Una tarea solo arranca si las tareas de las que depende ya están fusionadas en <code>main</code>.</p>
+      <div class="campos">
+        <div class="campo"><span class="etiqueta">Decide</span><p>Arranca, o la deja en <code>bloqueada</code> con el motivo: “Espera a que se fusione T-003”.</p></div>
+        <div class="campo"><span class="etiqueta">Límite</span><p>Hasta <code>max_carriles</code> tareas a la vez (3 por defecto) y un presupuesto de US$ 30 al día.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Es un <code>if</code> en el ciclo del conductor. Ningún agente puede saltarse una dependencia porque los agentes no deciden qué tarea sigue.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso ia" id="p3"><div class="riel"><span class="num">3</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Spec writer escribe el contrato</h3><span class="chip ia">IA · Opus</span></div>
+      <p>Convierte el pedido en una spec: objetivo, historias, requisitos en notación EARS (“CUANDO llegue un mensaje, el sistema DEBE…”), escenarios de aceptación con valores concretos, casos borde, lo que queda fuera y el plan para el builder. Cada dato lleva su fuente: <code>[pedido]</code>, <code>[ADR-0002]</code>, <code>[archivo: ruta]</code> o <code>[spec T-003]</code>.</p>
+      <div class="campos">
+        <div class="campo"><span class="etiqueta">Recibe</span><p>Skill <code>spec-driven-development</code> + <code>brain/procesos/spec-writer.md</code> + el pedido. Lee el índice del brain, los ADR que aplican, las specs fusionadas y el código.</p></div>
+        <div class="campo"><span class="etiqueta">Produce</span><p><code>spec.md</code>, o <code>preguntas.md</code> si falta un dato. Entonces la tarea pasa a <code>esperando_humano</code> y respondes con <code>responder T-007 "…"</code>.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>El conductor le pega la skill y el proceso al inicio del prompt en cada llamada. Sus permisos son solo <code>Read</code>, <code>Glob</code> y <code>Grep</code>: no puede escribir código aunque quiera.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso codigo" id="p4"><div class="riel"><span class="num">4</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Puerta de spec</h3><span class="chip codigo">código</span></div>
+      <p><code>puerta_spec.py</code> revisa la spec como un corrector estricto: están las 9 secciones, cada requisito tiene ID <code>RF-001</code> y la palabra DEBE, cada escenario <code>EA-001 (RF-001)</code> tiene dado, cuando y entonces, todo requisito está cubierto por un escenario, y cada fuente citada existe de verdad en el disco.</p>
+      <div class="campos">
+        <div class="campo falla"><span class="etiqueta">Si falla</span><p>Escribe la lista de errores en <code>puerta-spec-v1.md</code> y el spec-writer corrige. Máximo 2 vueltas; después la tarea queda <code>detenida</code> y te avisa.</p></div>
+        <div class="campo"><span class="etiqueta">Por qué importa</span><p>Una spec que cita un <code>ADR-0009</code> que no existe es una invención. Aquí se caza sin gastar tokens.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Expresiones regulares y comprobación de archivos. No hay IA que convencer.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso codigo" id="p5"><div class="riel"><span class="num">5</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Carril propio</h3><span class="chip codigo">código</span></div>
+      <p>Cada tarea trabaja en su rama <code>factory/T-007</code> y en su propia copia del repo (un worktree en <code>mi-proyecto.carriles/T-007</code>). Así tres tareas avanzan en paralelo sin pisarse.</p>
+      <div class="campos">
+        <div class="campo"><span class="etiqueta">Choque de módulos</span><p>Si otra tarea activa toca los mismos módulos que dice la spec, esta espera su turno.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Git: el agente trabaja dentro del worktree y no tiene permiso de <code>checkout</code>, <code>switch</code>, <code>merge</code> ni <code>push</code>.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso ia" id="p6"><div class="riel"><span class="num">6</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Builder construye con TDD</h3><span class="chip ia">IA · Opus</span></div>
+      <p>Implementa la spec en ciclos cortos: primero un test que falla (commit <code>T-007: rojo - …</code>), luego el código mínimo que lo pasa (<code>verde</code>), y si hace falta, limpia (<code>refactor</code>). Un comportamiento a la vez.</p>
+      <div class="campos">
+        <div class="campo"><span class="etiqueta">Recibe</span><p>Skill <code>tdd</code> + <code>brain/procesos/builder.md</code> + <code>brain/convenciones/codigo.md</code> + la spec. El contexto del proyecto le llega a través de la spec.</p></div>
+        <div class="campo"><span class="etiqueta">Si se traba</span><p>Responde <code>{"estado":"bloqueado"}</code> con el motivo y la tarea pasa a esperarte.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Permisos prohibidos: editar <code>factory/</code>, <code>.claude/</code> o <code>brain/</code>, y los comandos de git peligrosos. No puede cambiar sus propias reglas ni las puertas que lo van a juzgar.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso codigo" id="p7"><div class="riel"><span class="num">7</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Puerta TDD</h3><span class="chip codigo">código</span></div>
+      <p>Recorre los commits de la rama. Exige que el primer commit tenga solo tests, que no haya código antes de un test, y vuelve a ese commit rojo para correr la puerta <code>tests</code>: tiene que fallar. Un test que ya pasaba antes del código no prueba nada.</p>
+      <div class="campos">
+        <div class="campo falla"><span class="etiqueta">Si falla</span><p>Borra la rama hasta el inicio (<code>git reset --hard</code>) y el builder empieza otra vez, ahora con TDD. Cuenta como una vuelta.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>El historial de git. No se puede fingir el orden de los commits ni que un test fallaba.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso codigo" id="p8"><div class="riel"><span class="num">8</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Puertas del proyecto</h3><span class="chip codigo">código</span></div>
+      <p>Corre en orden los comandos de <code>config.json</code> → <code>puertas</code>: lint, tipos, tests y test de arquitectura. Lo más rápido primero. Pasa o no pasa según el código de salida del comando.</p>
+      <div class="campos">
+        <div class="campo falla"><span class="etiqueta">Si falla</span><p>Guarda la salida exacta en <code>puertas.log</code> y se la devuelve al builder: “corrige sin tocar los tests existentes”.</p></div>
+        <div class="campo"><span class="etiqueta">Quién las define</span><p>El arquitecto en <code>/iniciar-proyecto</code>, según tu stack.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>El código de salida de un programa. Ahorra tokens: un revisor de IA nunca ve código que no compila o que rompe un test.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso ia" id="p9"><div class="riel"><span class="num">9</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Revisores en paralelo</h3><span class="chip ia">IA · Sonnet</span></div>
+      <p>Seguridad y código revisan siempre. UX y UI solo cuando el cambio toca <code>frontend/**</code>. Cada uno compara el diff con la spec desde su especialidad.</p>
+      <div class="campos">
+        <div class="campo"><span class="etiqueta">Produce</span><p><code>revisiones/v1-revisor-codigo.json</code> con aprobado o hallazgos (archivo, línea, severidad, regla).</p></div>
+        <div class="campo"><span class="etiqueta">Recibe</span><p>Su skill (<code>revision-de-codigo</code>, <code>revision-de-seguridad</code>) + su proceso + el diff + la spec.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Solo pueden leer y ver el diff: no pueden “arreglar de paso”. Si su respuesta no es un JSON válido, la tarea se detiene y te avisa.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso ia" id="p10"><div class="riel"><span class="num">10</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Approver</h3><span class="chip ia">IA · Opus · solo si alguien rechaza</span></div>
+      <p>Lee los hallazgos y decide cuáles son reales. Si todos eran falsos positivos, aprueba y la tarea sigue. Si no, junta lo que sí hay que corregir en instrucciones claras para el builder.</p>
+      <div class="campos">
+        <div class="campo falla"><span class="etiqueta">Vuelta de corrección</span><p>La tarea vuelve al paso 6 con las correcciones. Máximo 3 vueltas; a la cuarta queda <code>detenida</code> con la última causa.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>El contador <code>vueltas</code> en <code>estado.json</code> y <code>max_vueltas</code> en la configuración.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso codigo" id="p11"><div class="riel"><span class="num">11</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Integración</h3><span class="chip codigo">código</span></div>
+      <p>Trae lo último de <code>main</code> a la rama. Si llegó código nuevo de otra tarea, repite las puertas. Si hay conflictos, se los devuelve al builder.</p>
+      <div class="campos">
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Un candado: solo una tarea integra a la vez, aunque haya dos conductores corriendo. Así <code>main</code> no cambia a mitad de camino.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso codigo" id="p12"><div class="riel"><span class="num">12</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Clasificación de riesgo</h3><span class="chip codigo">reglas</span> <span class="chip ia">luego IA</span></div>
+      <p>Primero las reglas de <code>riesgo.json</code>. Crítico gana siempre: tocar <code>factory/</code>, auth, migraciones, SQL, Docker o dependencias. Menor: solo docs, estilos o textos y como máximo 150 líneas. Si ninguna regla decide, pregunta al clasificador (Opus).</p>
+      <div class="campos">
+        <div class="campo"><span class="etiqueta">Produce</span><p><code>riesgo.json</code> de la tarea con nivel, motivo y quién decidió.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Las reglas son código y van antes que la IA. Si el clasificador responde algo inválido, se trata como crítico: ante la duda, decides tú.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso humano" id="p13"><div class="riel"><span class="num">13</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Fusión o tu aprobación</h3><span class="chip codigo">menor: solo</span> <span class="chip humano">crítico: tú</span></div>
+      <p>Si es menor, el conductor fusiona en <code>main</code>. Si es crítico, la tarea queda en <code>esperando_aprobacion</code>: revisas la rama y ejecutas <code>aprobar T-007</code> o <code>rechazar T-007 "motivo"</code>. Rechazar la devuelve al builder con tu motivo.</p>
+      <div class="campos">
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Ningún agente tiene permiso de <code>merge</code>. Solo el conductor fusiona, y solo cuando el riesgo o tú lo permiten.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso codigo" id="p14"><div class="riel"><span class="num">14</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Registro en el brain</h3><span class="chip codigo">código</span></div>
+      <p>La spec se copia a <code>brain/specs/T-007.md</code> y se agrega una línea en su índice. Se limpia el worktree. Las tareas que dependían de esta se desbloquean.</p>
+      <div class="campos">
+        <div class="campo cumple"><span class="etiqueta">Por qué importa</span><p>Así crece la memoria del proyecto sin que ningún agente “recuerde”. La siguiente spec lee este contrato y no puede contradecirlo.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso fin" id="p15"><div class="riel"><span class="num">15</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Producción</h3><span class="chip bien">tu CI/CD</span></div>
+      <p>La fábrica termina en <code>main</code>. El despliegue lo hace tu CI/CD, que debe correr las mismas puertas. Si algo falla en producción, el error vuelve a entrar como tarea en el paso 1.</p>
+    </div></div>
+
+  </div>
+</section>
+
+<section class="seccion" id="cumplir">
+  <span class="etiqueta">4 · Qué obliga a cumplir</span>
+  <h2>Ocho mecanismos que no dependen de la buena voluntad del agente</h2>
+  <p class="intro">Pedirle algo a una IA en el prompt es una sugerencia. Estos mecanismos son obligaciones: si no se cumplen, el trabajo no avanza.</p>
+  <div class="mecanismos">
+    <div class="mecanismo"><span class="n">01</span><h3>El orden lo pone el código</h3><p>El conductor es Python. Él decide qué paso sigue; los agentes nunca se llaman entre sí ni eligen el siguiente paso.</p><span class="donde">factory/conductor/conductor.py</span></div>
+    <div class="mecanismo"><span class="n">02</span><h3>Permisos por agente</h3><p>Cada agente se lanza con herramientas permitidas y prohibidas. El spec-writer no puede escribir; los revisores no pueden editar; el builder no puede tocar las reglas ni fusionar.</p><span class="donde">config.json → agentes.*.herramientas / prohibidas</span></div>
+    <div class="mecanismo"><span class="n">03</span><h3>Método inyectado en cada llamada</h3><p>Claude no carga solo las skills de un agente lanzado con <code>claude -p</code>. Por eso el conductor pega la skill y el proceso al inicio de cada prompt. Si falta un archivo, detiene la tarea.</p><span class="donde">config.json → skills, contexto</span></div>
+    <div class="mecanismo"><span class="n">04</span><h3>Puertas deterministas</h3><p>Spec, TDD, lint, tipos, tests y arquitectura se juzgan con programas que responden sí o no. No se puede discutir con un código de salida.</p><span class="donde">puerta_spec.py · verificar_tdd · config.json → puertas</span></div>
+    <div class="mecanismo"><span class="n">05</span><h3>Entregas en JSON</h3><p>Cada agente debe terminar con un JSON de forma fija. Si no lo hace, el conductor elige lo más seguro: detiene la tarea, o si es el clasificador, la marca como crítica.</p><span class="donde">.claude/agents/*.md → “Entrega”</span></div>
+    <div class="mecanismo"><span class="n">06</span><h3>Agentes sin memoria</h3><p>Cada paso es un <code>claude -p</code> nuevo que solo ve su paquete de archivos. No arrastra errores ni contexto de otra tarea, y cuesta menos tokens.</p><span class="donde">runner.py · factory/tareas/T-xxx/</span></div>
+    <div class="mecanismo"><span class="n">07</span><h3>Aislamiento con git</h3><p>Una rama y un worktree por tarea, un candado para integrar, y solo el conductor fusiona. Un agente no puede romper <code>main</code>.</p><span class="donde">mi-proyecto.carriles/ · .integracion.lock</span></div>
+    <div class="mecanismo"><span class="n">08</span><h3>Límites duros</h3><p>3 vueltas de corrección, 2 de spec, US$ 5 por tarea, US$ 30 por día, 30 minutos por paso. Al pasarse, la tarea se detiene y te avisa en vez de gastar sin fin.</p><span class="donde">config.json → max_vueltas, presupuesto_usd_*</span></div>
+  </div>
+</section>
+
+<section class="seccion" id="conductor">
+  <span class="etiqueta">5 · El conductor</span>
+  <h2>Un ciclo que mira estados y lanza trabajo</h2>
+  <p>Cuando ejecutas <code>correr</code>, el conductor repite lo mismo hasta que no queda nada que hacer: lee el <code>estado.json</code> de cada tarea, decide qué toca según su estado, lanza hasta 3 tareas a la vez y espera a que alguna termine. Como todo está en archivos, puedes cerrar la terminal y volver mañana: <code>correr</code> retoma donde quedó.</p>
+  <div class="estados" role="img" aria-label="Estados de una tarea: en cola, bloqueada, escribiendo spec, esperando humano, spec lista, construyendo, esperando aprobación, esperando fusión, fusionada, detenida, descartada">
+    <svg viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="pf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="var(--muted)" stroke-width="1.6"/></marker>
+        <marker id="pfr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="var(--bad)" stroke-width="1.6"/></marker>
+      </defs>
+      <style>
+        .e rect { fill: var(--panel-2); stroke: var(--line); stroke-width: 1.3; }
+        .e text { fill: var(--fg); font: 500 13px "IBM Plex Mono", Consolas, monospace; text-anchor: middle; }
+        .e.h rect { stroke: var(--human); fill: var(--human-soft); }
+        .e.f rect { stroke: var(--good); fill: var(--good-soft); }
+        .e.x rect { stroke: var(--bad); fill: var(--bad-soft); }
+        .l { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+        .lr { stroke: var(--bad); stroke-width: 1.4; fill: none; stroke-dasharray: 4 4; }
+        .t { fill: var(--muted); font: 12px "IBM Plex Sans", "Segoe UI", sans-serif; }
+      </style>
+      <g class="e"><rect x="10" y="40" width="110" height="36" rx="9"/><text x="65" y="63">en_cola</text></g>
+      <g class="e"><rect x="10" y="130" width="110" height="36" rx="9"/><text x="65" y="153">bloqueada</text></g>
+      <g class="e"><rect x="170" y="40" width="160" height="36" rx="9"/><text x="250" y="63">escribiendo_spec</text></g>
+      <g class="e h"><rect x="170" y="130" width="160" height="36" rx="9"/><text x="250" y="153">esperando_humano</text></g>
+      <g class="e"><rect x="380" y="40" width="120" height="36" rx="9"/><text x="440" y="63">spec_lista</text></g>
+      <g class="e"><rect x="550" y="40" width="130" height="36" rx="9"/><text x="615" y="63">construyendo</text></g>
+      <g class="e h"><rect x="730" y="130" width="200" height="36" rx="9"/><text x="830" y="153">esperando_aprobacion</text></g>
+      <g class="e"><rect x="730" y="40" width="170" height="36" rx="9"/><text x="815" y="63">esperando_fusion</text></g>
+      <g class="e f"><rect x="840" y="230" width="140" height="36" rx="9"/><text x="910" y="253">fusionada</text></g>
+      <g class="e x"><rect x="380" y="230" width="120" height="36" rx="9"/><text x="440" y="253">detenida</text></g>
+      <g class="e x"><rect x="550" y="230" width="130" height="36" rx="9"/><text x="615" y="253">descartada</text></g>
+
+      <path class="l" d="M120 58 H166" marker-end="url(#pf)"/>
+      <path class="l" d="M50 76 V126" marker-end="url(#pf)"/>
+      <path class="l" d="M80 130 V80" marker-end="url(#pf)"/>
+      <text class="t" x="10" y="186">espera dependencia</text>
+      <path class="l" d="M230 76 V126" marker-end="url(#pf)"/>
+      <path class="l" d="M270 130 V80" marker-end="url(#pf)"/>
+      <text class="t" x="278" y="108">responder</text>
+      <path class="l" d="M330 58 H376" marker-end="url(#pf)"/>
+      <path class="l" d="M500 58 H546" marker-end="url(#pf)"/>
+      <path class="l" d="M680 58 H726" marker-end="url(#pf)"/>
+      <text class="t" x="686" y="34">riesgo menor</text>
+      <path class="l" d="M640 76 V110 H830 V126" marker-end="url(#pf)"/>
+      <text class="t" x="650" y="104">riesgo crítico</text>
+      <path class="l" d="M880 166 V226" marker-end="url(#pf)"/>
+      <text class="t" x="888" y="200">aprobar</text>
+      <path class="l" d="M900 58 H960 V226" marker-end="url(#pf)"/>
+      <path class="lr" d="M590 76 V180 H470 V226" marker-end="url(#pfr)"/>
+      <text class="t" x="460" y="212" text-anchor="end">más de 3 vueltas, presupuesto o error</text>
+      <path class="lr" d="M500 248 H546" marker-end="url(#pfr)"/>
+      <text class="t" x="500" y="292">reintentar T-xxx la devuelve a la cola · descartar la cierra</text>
+    </svg>
+  </div>
+  <div class="dos">
+    <div class="bloque">
+      <h3>Qué recibe cada agente</h3>
+      <p>Un prompt armado por el conductor, siempre en el mismo orden:</p>
+      <pre><span class="c"># Tu método: skill `tdd`</span>
+…el método…
+---
+<span class="c"># Documento del proyecto: `brain/procesos/builder.md`</span>
+…los pasos obligatorios…
+---
+<span class="c"># Documento del proyecto: `brain/convenciones/codigo.md`</span>
+---
+<span class="h"># Tu tarea ahora</span>
+T-007 · la spec · las correcciones, si hay</pre>
+    </div>
+    <div class="bloque">
+      <h3>Cómo se lanza</h3>
+      <p>Cada paso es un proceso nuevo de Claude Code, con su modelo, permisos, presupuesto y tiempo:</p>
+      <pre>claude -p --agent builder \
+  --model opus \
+  --output-format json \
+  --permission-mode acceptEdits \
+  --allowedTools "Read Edit Write Bash…" \
+  --disallowedTools "Edit(./brain/**) …" \
+  --max-budget-usd 5</pre>
+    </div>
+  </div>
+</section>
+
+<section class="seccion" id="hexagonal">
+  <span class="etiqueta">6 · Arquitectura hexagonal</span>
+  <h2>El harness rodea al producto; la hexagonal organiza el producto</h2>
+  <p>Son dos capas distintas. El harness no sabe nada de hexagonal: es igual para cualquier proyecto. La arquitectura vive en el código del producto y la fábrica la conoce porque el arquitecto la escribe en el brain y la convierte en puertas. Una vez escrita, cada tarea la respeta sin que tengas que repetirla.</p>
+
+  <div class="hexa">
+    <div class="hexa-dibujo">
+      <svg viewBox="-34 0 588 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hexágono: dominio en el centro, aplicación alrededor con casos de uso y puertos, infraestructura afuera con adaptadores de entrada a la izquierda y de salida a la derecha. Las dependencias apuntan hacia el centro.">
+        <defs>
+          <marker id="ph" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="var(--accent)" stroke-width="1.8"/></marker>
+        </defs>
+        <style>
+          .hx-t { font: 700 15px "Bricolage Grotesque", "Segoe UI", sans-serif; text-anchor: middle; }
+          .hx-s { font: 12px "IBM Plex Sans", "Segoe UI", sans-serif; text-anchor: middle; fill: var(--muted); }
+          .hx-m { font: 11.5px "IBM Plex Mono", Consolas, monospace; fill: var(--fg); }
+        </style>
+        <polygon points="260,40 440,140 440,340 260,440 80,340 80,140" fill="var(--panel-2)" stroke="var(--line)" stroke-width="1.5"/>
+        <polygon points="260,105 380,172 380,308 260,375 140,308 140,172" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+        <polygon points="260,170 322,205 322,275 260,310 198,275 198,205" fill="var(--brain-soft)" stroke="var(--brain)" stroke-width="1.6"/>
+        <text class="hx-t" x="260" y="236" fill="var(--brain)">Dominio</text>
+        <text class="hx-s" x="260" y="254">entidades y reglas</text>
+        <text class="hx-s" x="260" y="270">sin librerías externas</text>
+        <text class="hx-t" x="260" y="136" fill="var(--accent)">Aplicación</text>
+        <text class="hx-s" x="260" y="153">casos de uso + puertos</text>
+        <text class="hx-t" x="260" y="70" fill="var(--fg)">Infraestructura</text>
+        <text class="hx-s" x="260" y="87">adaptadores</text>
+        <text class="hx-s" x="160" y="400" text-anchor="start">entrada</text>
+        <text class="hx-s" x="360" y="400" text-anchor="end">salida</text>
+        <text class="hx-m" x="-28" y="200">HTTP / API</text>
+        <text class="hx-m" x="-28" y="244">Webhook</text>
+        <text class="hx-m" x="-28" y="258">WhatsApp</text>
+        <text class="hx-m" x="-28" y="302">Tareas cron</text>
+        <text class="hx-m" x="548" y="200" text-anchor="end">PostgreSQL</text>
+        <text class="hx-m" x="548" y="244" text-anchor="end">WhatsApp</text>
+        <text class="hx-m" x="548" y="258" text-anchor="end">Cloud API</text>
+        <text class="hx-m" x="548" y="302" text-anchor="end">Meta CAPI</text>
+        <g stroke="var(--accent)" stroke-width="1.6" fill="none">
+          <path d="M112 240 H192" marker-end="url(#ph)"/>
+          <path d="M420 240 H328" marker-end="url(#ph)"/>
+        </g>
+        <text class="hx-s" x="260" y="462">las dependencias siempre apuntan hacia el centro</text>
+      </svg>
+    </div>
+    <div class="bloque">
+      <h3>La regla que lo sostiene todo</h3>
+      <p>El <strong>dominio</strong> no importa nada de afuera: ni base de datos, ni framework, ni WhatsApp. La <strong>aplicación</strong> define los casos de uso y los <strong>puertos</strong>, que son interfaces (“necesito guardar un mensaje”). La <strong>infraestructura</strong> implementa esos puertos con tecnología real: el <strong>adaptador</strong> de PostgreSQL guarda, el de WhatsApp envía.</p>
+      <p>Resultado: puedes cambiar PostgreSQL o la API de WhatsApp sin tocar las reglas del negocio, y probar el dominio sin base de datos, en milisegundos. Eso encaja directo con TDD.</p>
+      <p>La flecha va siempre hacia adentro: infraestructura → aplicación → dominio. Nunca al revés. Esta regla es la que la fábrica convierte en puerta.</p>
+    </div>
+  </div>
+
+  <h3>Las carpetas</h3>
+  <p class="intro">Backend y frontend separados, cada uno con sus capas. El mapa definitivo lo apruebas con el arquitecto; este es el punto de partida.</p>
+  <pre><span class="h">ventas-por-mensaje/</span>
+├── CLAUDE.md  .claude/  brain/  factory/   <span class="c">← el harness (igual en todo proyecto)</span>
+├── <span class="h">backend/</span>
+│   ├── src/ventas/
+│   │   ├── <span class="b">dominio/</span>                 <span class="c">entidades, objetos de valor, reglas, errores de dominio</span>
+│   │   │   └── conversaciones/     <span class="c">un módulo por área del negocio</span>
+│   │   ├── <span class="b">aplicacion/</span>
+│   │   │   ├── casos_de_uso/       <span class="c">recibir_mensaje.py, tomar_chat.py…</span>
+│   │   │   └── puertos/
+│   │   │       ├── entrada/        <span class="c">lo que el mundo puede pedirle a la app</span>
+│   │   │       └── salida/         <span class="c">lo que la app necesita del mundo (interfaces)</span>
+│   │   ├── <span class="b">infraestructura/</span>
+│   │   │   ├── entrada/            <span class="c">rutas HTTP, webhooks, trabajos en cola</span>
+│   │   │   └── salida/             <span class="c">repositorios PostgreSQL, clientes WhatsApp y Meta</span>
+│   │   └── arranque.py             <span class="c">conecta cada puerto con su adaptador</span>
+│   └── tests/
+│       ├── unitarios/              <span class="c">dominio y casos de uso, sin base de datos</span>
+│       ├── integracion/            <span class="c">adaptadores contra servicios reales o de prueba</span>
+│       └── arquitectura/           <span class="c">la regla de dependencias como test</span>
+├── <span class="h">frontend/</span>
+│   └── src/
+│       ├── <span class="b">dominio/</span>                 <span class="c">modelos y reglas de la pantalla (sin React)</span>
+│       ├── <span class="b">aplicacion/</span>              <span class="c">casos de uso: enviar respuesta, tomar chat</span>
+│       ├── <span class="b">infraestructura/</span>         <span class="c">cliente de la API, tiempo real, almacenamiento</span>
+│       └── ui/                     <span class="c">componentes y páginas: el adaptador de entrada</span>
+└── docker-compose.yml  .github/workflows/</pre>
+
+  <h3>Siete puntos donde la hexagonal se conecta con la fábrica</h3>
+  <div class="acoples">
+    <div class="acople"><span class="donde">brain/decisiones/ ADR-0003</span><p><strong>La decisión.</strong> “Usamos hexagonal en backend y frontend”, con la razón y las alternativas descartadas. El spec-writer lo cita como <code>[ADR-0003]</code> y la puerta de spec comprueba que exista.</p></div>
+    <div class="acople"><span class="donde">brain/STACK.md</span><p><strong>El mapa de carpetas.</strong> El spec-writer lo usa para decir en el “Plan para el builder” qué archivo va en qué capa.</p></div>
+    <div class="acople"><span class="donde">CLAUDE.md → Stack</span><p><strong>La regla corta.</strong> “dominio no importa aplicación ni infraestructura; aplicación no importa infraestructura”. Se carga en toda sesión.</p></div>
+    <div class="acople"><span class="donde">config.json → puertas</span><p><strong>La puerta de arquitectura.</strong> Un test que falla si alguien importa al revés. Es el sensor que hace cumplir la regla sin IA. Ver el ejemplo abajo.</p></div>
+    <div class="acople"><span class="donde">factory/riesgo.json</span><p><strong>El núcleo es crítico.</strong> <code>backend/src/*/dominio/**</code> va en la lista crítica: un cambio en las reglas del negocio siempre pasa por tus ojos.</p></div>
+    <div class="acople"><span class="donde">revisor de código</span><p><strong>La revisión.</strong> Su skill ya incluye revisar arquitectura: lógica de negocio en un adaptador, o un caso de uso que habla directo con la base de datos.</p></div>
+    <div class="acople"><span class="donde">módulos de la spec</span><p><strong>El paralelo.</strong> Un módulo por área (<code>conversaciones</code>, <code>pedidos</code>) hace que el choque de módulos funcione bien: tareas de áreas distintas avanzan a la vez.</p></div>
+  </div>
+
+  <div class="dos">
+    <div class="bloque">
+      <h3>La puerta de arquitectura, en Python</h3>
+      <p>Con <code>import-linter</code>, en <code>backend/pyproject.toml</code>. Una capa de arriba puede importar las de abajo; nunca al revés.</p>
+      <pre>[tool.importlinter]
+root_package = "ventas"
+
+[[tool.importlinter.contracts]]
+name = "Capas hexagonales"
+type = "layers"
+layers = [
+  "ventas.infraestructura",
+  "ventas.aplicacion",
+  "ventas.dominio",
+]</pre>
+      <p class="pie">En TypeScript se hace lo mismo con <code>dependency-cruiser</code>.</p>
+    </div>
+    <div class="bloque">
+      <h3>Y en la configuración de la fábrica</h3>
+      <p>El arquitecto la agrega a las puertas, con los comandos exactos de tu stack:</p>
+      <pre>"puertas": [
+  {"nombre": "lint",
+   "comando": "cd backend &amp;&amp; uv run ruff check ."},
+  {"nombre": "tipos",
+   "comando": "cd backend &amp;&amp; uv run mypy src"},
+  {"nombre": "tests",
+   "comando": "cd backend &amp;&amp; uv run pytest -q"},
+  {"nombre": "arquitectura",
+   "comando": "cd backend &amp;&amp; uv run lint-imports"}
+]</pre>
+    </div>
+  </div>
+  <p class="aviso"><strong>Ojo:</strong> estos comandos son un ejemplo con Python. El stack de Ventas por Mensaje aún no está decidido; lo eliges tú en <code>/iniciar-proyecto</code> y el arquitecto escribe los comandos reales.</p>
+
+  <h3>Cuándo entra la hexagonal en la fábrica</h3>
+  <div class="ejemplo">
+    <div class="fila"><span class="chip humano">una vez</span><p><code>/iniciar-proyecto</code>: el arquitecto te entrevista, propone el mapa de carpetas y tú lo apruebas. Escribe el ADR, <code>STACK.md</code>, la sección de <code>CLAUDE.md</code>, las puertas y el riesgo. Crea las carpetas vacías con un archivo que explica qué va en cada capa, y verifica que todas las puertas pasen.</p></div>
+    <div class="fila"><span class="chip ia">cada tarea</span><p>El spec-writer lee el ADR y el mapa, y el builder construye de adentro hacia afuera: dominio, puerto, caso de uso, adaptador y conexión en <code>arranque.py</code>, cada uno con su rojo y su verde.</p></div>
+    <div class="fila"><span class="chip codigo">siempre</span><p>La puerta de arquitectura revisa cada cambio. Si un día alguien importa la base de datos desde el dominio, la tarea no pasa.</p></div>
+  </div>
+</section>
+
+<section class="seccion" id="ejemplo">
+  <span class="etiqueta">7 · Ejemplo completo</span>
+  <h2>“Guardar los mensajes que llegan por WhatsApp”</h2>
+  <p class="intro">Un recorrido imaginario con el proyecto piloto, para ver todas las piezas juntas. Los nombres de archivos y valores son ilustrativos.</p>
+  <div class="ejemplo">
+    <div class="fila"><span class="chip humano">tú</span><p><code>/tarea Guardar cada mensaje que llega por el webhook de WhatsApp, verificando la firma de Meta</code> → se crea T-007 en cola.</p></div>
+    <div class="fila"><span class="chip ia">spec</span><p>Lee <code>ADR-0003</code> (hexagonal) y la spec de T-003 (modelo de conversación). Escribe <code>RF-001</code>: “CUANDO llegue un POST al webhook con firma válida, el sistema DEBE guardar el mensaje con su id de WhatsApp”. Y <code>RF-003</code>: “SI la firma no es válida, ENTONCES el sistema DEBE responder 401 y no guardar nada”. Pregunta una sola cosa: qué hacer si el mismo mensaje llega dos veces.</p></div>
+    <div class="fila"><span class="chip humano">tú</span><p><code>responder T-007 "Ignorar el duplicado y responder 200"</code></p></div>
+    <div class="fila"><span class="chip codigo">puerta</span><p>Las secciones están, los requisitos tienen DEBE, los escenarios cubren RF-001 a RF-004, ADR-0003 existe. Pasa.</p></div>
+    <div class="fila"><span class="chip ia">builder</span><p>En <code>factory/T-007</code>: rojo/verde para la entidad <code>Mensaje</code> en <code>dominio/</code>, para el puerto <code>RepositorioMensajes</code>, para el caso de uso <code>recibir_mensaje</code>, para el adaptador PostgreSQL y para el webhook con su verificación de firma. Cada función con su comentario en español.</p></div>
+    <div class="fila"><span class="chip codigo">puertas</span><p>TDD bien. Lint, tipos y tests pasan. La puerta de arquitectura falla: el caso de uso importaba el cliente de PostgreSQL. Vuelve al builder con la salida exacta; lo cambia por el puerto. Pasa.</p></div>
+    <div class="fila"><span class="chip ia">revisión</span><p>Seguridad pide comparar la firma en tiempo constante. El approver confirma que es real. Vuelta 2: corregido, todos aprueban.</p></div>
+    <div class="fila"><span class="chip humano">riesgo</span><p>Toca <code>dominio/</code> y una migración: crítico por reglas. Revisas la rama y ejecutas <code>aprobar T-007</code>.</p></div>
+    <div class="fila"><span class="chip bien">listo</span><p>Fusionada en <code>main</code>. La spec queda en <code>brain/specs/T-007.md</code> y se desbloquea T-008, “Mostrar los mensajes en el inbox”, que dependía de esta.</p></div>
+  </div>
+</section>
+
+<section class="seccion" id="comandos">
+  <span class="etiqueta">8 · Comandos</span>
+  <h2>Todo lo que vas a escribir</h2>
+  <div class="comandos"><table>
+    <thead><tr><th>Comando</th><th>Para qué</th></tr></thead>
+    <tbody>
+      <tr><td>uvx --from git+https://github.com/criptofero/create-ai-factory create-ai-factory mi-proyecto</td><td>Crea un proyecto nuevo con la fábrica y su primer commit.</td></tr>
+      <tr><td>/iniciar-proyecto</td><td>Una vez. El arquitecto define stack y arquitectura contigo y levanta la base.</td></tr>
+      <tr><td>/planificar-mvp</td><td>Propone el MVP como tareas pequeñas con dependencias y las crea cuando apruebas.</td></tr>
+      <tr><td>/tarea &lt;pedido&gt;</td><td>Agrega una tarea a la cola.</td></tr>
+      <tr><td>python factory/conductor/cli.py correr</td><td>Arranca la fábrica hasta que no quede trabajo o algo te necesite.</td></tr>
+      <tr><td>… cli.py estado [T-007]</td><td>Qué está pasando con todas las tareas, o con una.</td></tr>
+      <tr><td>… cli.py responder T-007 "texto"</td><td>Contesta las preguntas del spec-writer.</td></tr>
+      <tr><td>… cli.py aprobar T-007</td><td>Fusiona una tarea crítica.</td></tr>
+      <tr><td>… cli.py rechazar T-007 "motivo"</td><td>La devuelve al builder con tu motivo.</td></tr>
+      <tr><td>… cli.py reintentar T-007</td><td>Vuelve a poner en marcha una tarea detenida.</td></tr>
+      <tr><td>… cli.py descartar T-007</td><td>La cierra y borra su rama.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="seccion" id="ensenar">
+  <span class="etiqueta">9 · Para enseñarlo</span>
+  <h2>El harness en cinco frases</h2>
+  <ol class="cinco">
+    <li><p><strong>La IA no trabaja suelta.</strong> Cada agente tiene un solo rol, unas herramientas permitidas y una forma fija de entregar.</p></li>
+    <li><p><strong>Un programa sin IA dirige.</strong> El conductor decide el orden, lanza cada agente nuevo y sin memoria, y guarda todo en archivos.</p></li>
+    <li><p><strong>Antes de actuar, guías.</strong> El brain, las skills y los procesos le dicen al agente qué se decidió y cómo se trabaja aquí.</p></li>
+    <li><p><strong>Después de actuar, sensores.</strong> Las puertas y los revisores comprueban el trabajo; si falla, vuelve con el error exacto, con un límite de vueltas.</p></li>
+    <li><p><strong>Tú decides lo que importa.</strong> Lo menor se fusiona solo; lo crítico espera tu aprobación, y cada spec fusionada queda como memoria para la siguiente.</p></li>
+  </ol>
+</section>
+
+</div>
+</body></html>

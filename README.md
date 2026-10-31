@@ -8,6 +8,8 @@ Inspirado en "Programar con agentes ya no basta: monta tu Software Factory" (Eri
   <img src="docs/pipeline.svg" alt="Recorrido de una tarea en la IA Factory: entrada, spec writer, builder, puertas, revisores, approver, riesgo y fusión, con el brain arriba y el conductor abajo" width="100%">
 </p>
 
+> **Manual completo:** [docs/manual-ia-factory.html](docs/manual-ia-factory.html) explica el recorrido paso a paso, qué obliga a cumplir cada paso y cómo encaja una arquitectura hexagonal. Descárgalo y ábrelo en el navegador.
+
 ## Contenido
 
 - [Inicio rápido](#inicio-rápido)
