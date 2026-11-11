@@ -3,9 +3,27 @@
   "max_carriles": 3,
   "max_vueltas": 3,
   "max_vueltas_spec": 2,
+  "max_rondas_preguntas": 2,
+  "max_tareas_por_plan": 40,
   "presupuesto_usd_por_tarea": 5,
   "presupuesto_usd_diario": 30,
-  "timeout_minutos_por_paso": 30,
+  "timeout_minutos_por_paso": 20,
+  "limites": {
+    "rapido": {
+      "max_vueltas": 2,
+      "presupuesto_usd": 1.5,
+      "max_minutos": 30
+    },
+    "spec": {
+      "max_vueltas": 3,
+      "presupuesto_usd": 5,
+      "max_minutos": 90
+    },
+    "plan": {
+      "presupuesto_usd": 3,
+      "max_minutos": 30
+    }
+  },
   "max_caracteres_diff_en_prompt": 40000,
   "puertas": [],
   "tdd": {
@@ -25,6 +43,41 @@
     ]
   },
   "agentes": {
+    "triaje": {
+      "modelo": "sonnet",
+      "herramientas": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "prohibidas": [
+        "Edit",
+        "Write",
+        "Bash"
+      ],
+      "contexto": [
+        "brain/procesos/triaje.md"
+      ]
+    },
+    "planificador": {
+      "modelo": "opus",
+      "herramientas": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "prohibidas": [
+        "Edit",
+        "Write",
+        "Bash"
+      ],
+      "skills": [
+        "descomposicion-de-planes"
+      ],
+      "contexto": [
+        "brain/procesos/planificador.md"
+      ]
+    },
     "spec-writer": {
       "modelo": "opus",
       "herramientas": [

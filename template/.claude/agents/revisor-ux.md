@@ -19,3 +19,5 @@ Responde solo con este JSON:
 {"aprobado": true, "hallazgos": [{"gravedad": "alta|media|baja", "archivo": "ruta:línea", "detalle": "…", "correccion": "…"}]}
 ```
 `alta` y `media` bloquean; `baja` es nota.
+
+En una **revisión de verificación** (el prompt lo dice) cada hallazgo lleva además `"previo": true|false`: `true` si es un hallazgo tuyo anterior que sigue sin corregir. El conductor bloquea solo esos y los nuevos de gravedad `alta`.

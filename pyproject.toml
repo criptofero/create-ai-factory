@@ -1,6 +1,6 @@
 [project]
 name = "create-ai-factory"
-version = "0.2.0"
+version = "0.3.0"
 description = "Crea un proyecto de software nuevo con un harness de IA Factory listo: reglas, memoria, agentes y conductor."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -1,6 +1,6 @@
 ---
-description: El agente arquitecto propone el MVP como grafo de tareas con dependencias y, con tu aprobación, las crea en la fábrica
+description: Descompone un plan o MVP en tareas de la fábrica con el agente planificador; tú apruebas antes de que se creen
 ---
 Lee `.claude/agents/arquitecto.md` y actúa como ese agente en el **Modo 2: planificar el MVP**.
 
-Indicaciones del humano (puede venir vacío): $ARGUMENTS
+Ruta del plan o indicaciones del humano (puede venir vacío): $ARGUMENTS

@@ -5,8 +5,9 @@ import re
 
 from util import ahora, escribir_texto, leer_texto
 
-TERMINALES = ['fusionada', 'descartada']
-EN_CURSO = ['escribiendo_spec', 'construyendo']
+TERMINALES = ['fusionada', 'descartada', 'planificada']
+EN_CURSO = ['clasificando', 'planificando', 'escribiendo_spec', 'construyendo']
+CAMINOS = ('spec', 'rapido', 'plan')
 
 
 def a_json(dato):
@@ -54,8 +55,12 @@ class Almacen:
     def log(self, id, mensaje):
         self.anexar(id, 'bitacora.log', f'{ahora()} {mensaje}\n')
 
-    def crear(self, texto, origen='tarea', depende_de=None, huella=None):
+    def crear(self, texto, origen='tarea', depende_de=None, huella=None, camino=None, modulos=None, plan=None):
+        """Crea la carpeta de una tarea en cola. Sin camino, el triaje decide si va por spec, por el
+        camino rápido o si es un plan; las tareas que salen de un plan ya traen su camino."""
         depende_de = list(depende_de or [])
+        if camino is not None and camino not in CAMINOS:
+            raise ValueError(f'Camino desconocido: {camino}. Usa {", ".join(CAMINOS)}')
         if huella:
             abierta = next((t for t in self.listar() if t.get('huella') == huella and t['estado'] not in TERMINALES), None)
             if abierta:
@@ -80,10 +85,12 @@ class Almacen:
             'origen': origen,
             'huella': huella,
             'ocurrencias': 1,
+            'camino': camino,
+            'plan': plan,
             'estado': 'en_cola',
             'paso': None,
             'depende_de': depende_de,
-            'modulos': [],
+            'modulos': list(modulos or []),
             'vueltas': 0,
             'correcciones': None,
             'rama': None,
@@ -93,7 +100,7 @@ class Almacen:
             'historial': [],
             'creada': ahora(),
         })
-        self.log(id, f'Creada (origen: {origen})')
+        self.log(id, f'Creada (origen: {origen}{f", camino: {camino}" if camino else ""})')
         return {'id': id, 'duplicada': False}
 
     def costo_del_dia(self, fecha=None):

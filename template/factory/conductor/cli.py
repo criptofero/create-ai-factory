@@ -11,14 +11,16 @@ from util import leer_texto  # noqa: E402
 
 AYUDA = """IA Factory — comandos
 
-  nueva "<pedido>" [--depende T-001,T-002]       Crea una tarea
+  nueva "<pedido>" [--depende T-001,T-002] [--camino spec|rapido]
+                                                  Crea una tarea; el triaje decide si necesita spec, salvo que fuerces el camino
   nueva --archivo error.log --origen error [--huella <id>]
                                                   Crea una tarea desde un log de error (deduplica por huella)
+  plan --archivo docs/plan.md                     Descompone un plan o MVP en tareas (tú apruebas antes de crearlas)
   correr                                          Procesa la cola hasta que no quede nada que avanzar
   estado [T-001]                                  Tabla de tareas, o el detalle de una
   responder T-001 "<respuesta>"                   Responde las preguntas de una tarea en espera
-  aprobar T-001                                   Fusiona una tarea de riesgo crítico
-  rechazar T-001 "<motivo>"                       Devuelve una tarea crítica al builder
+  aprobar T-001                                   Fusiona una tarea crítica, o crea las tareas de un plan
+  rechazar T-001 "<motivo>"                       Devuelve una tarea crítica al builder, o un plan al planificador
   reintentar T-001                                Reanuda una tarea detenida
   descartar T-001                                 Descarta una tarea y borra su rama"""
 
@@ -69,7 +71,17 @@ def main(argv):
             raise ValueError('Falta el pedido de la tarea')
         depende = flags.get('depende')
         depende_de = [d.strip() for d in depende.split(',') if d.strip()] if isinstance(depende, str) else []
-        conductor.nueva(pedido.strip(), origen=flags.get('origen', 'tarea'), depende_de=depende_de, huella=flags.get('huella'))
+        camino = flags.get('camino') if isinstance(flags.get('camino'), str) else None
+        conductor.nueva(
+            pedido.strip(), origen=flags.get('origen', 'tarea'), depende_de=depende_de, huella=flags.get('huella'), camino=camino,
+        )
+    elif comando == 'plan':
+        if not isinstance(flags.get('archivo'), str):
+            raise ValueError('Indica el plan: plan --archivo docs/plan.md')
+        plan = leer_texto(flags['archivo'])
+        if not plan.strip():
+            raise ValueError(f'El archivo {flags["archivo"]} está vacío')
+        conductor.nueva(plan.strip(), origen=f'plan ({flags["archivo"]})', camino='plan')
     elif comando == 'correr':
         asyncio.run(conductor.correr())
         print(f'\n{conductor.estado()}')

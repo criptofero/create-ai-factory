@@ -1,5 +1,6 @@
 """Utilidades sin dependencias externas: globs, JSON en texto de agentes, archivos y comandos de shell."""
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -114,6 +115,26 @@ def cola(texto, maximo=4000):
 
 def ahora():
     return datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+
+
+def segundos_entre(inicio, fin):
+    """Duración en segundos entre dos marcas de ahora(); 0 si alguna falta o no se puede leer."""
+    try:
+        a = datetime.fromisoformat(inicio.replace('Z', '+00:00'))
+        b = datetime.fromisoformat(fin.replace('Z', '+00:00'))
+    except (AttributeError, ValueError):
+        return 0
+    return max((b - a).total_seconds(), 0)
+
+
+def huella_de_fallo(texto):
+    """Resume un fallo en una huella estable: ignora números (tiempos, líneas, puertos), rutas temporales
+    y espacios, para reconocer que el mismo error se repitió aunque cambien esos detalles."""
+    normal = (texto or '').lower()
+    normal = re.sub(r'[a-z]:[\\/][^\s]*|/tmp/[^\s]*', '<ruta>', normal)
+    normal = re.sub(r'\d+', '0', normal)
+    normal = re.sub(r'\s+', ' ', normal).strip()[:3000]
+    return hashlib.sha1(normal.encode('utf-8')).hexdigest()[:16]
 
 
 # Archivos siempre en UTF-8 y con saltos de línea LF, también en Windows.

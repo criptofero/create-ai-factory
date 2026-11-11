@@ -20,3 +20,5 @@ Responde solo con este JSON:
 ```json
 {"aprobado": true, "hallazgos": [{"gravedad": "alta|media|baja", "archivo": "ruta:línea", "detalle": "qué pasa y cómo explotarlo", "correccion": "qué hacer"}]}
 ```
+
+En una **revisión de verificación** (el prompt lo dice) cada hallazgo lleva además `"previo": true|false`: `true` si es un hallazgo tuyo anterior que sigue sin corregir. El conductor bloquea solo esos y los nuevos de gravedad `alta`.

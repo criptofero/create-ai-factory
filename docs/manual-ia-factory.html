@@ -177,7 +177,7 @@ pre .b { color: var(--brain); }
 <div class="envoltura">
 
 <header class="cabecera">
-  <span class="etiqueta">create-ai-factory · v0.2 · Python</span>
+  <span class="etiqueta">create-ai-factory · v0.3 · Python</span>
   <h1>Manual de la IA Factory</h1>
   <p class="lead">Cómo funciona el harness por dentro: qué pasa con una tarea desde que la escribes hasta que llega a <code>main</code>, qué obliga a que cada paso se cumpla y dónde encaja una arquitectura hexagonal.</p>
   <div class="leyenda">
@@ -237,8 +237,8 @@ pre .b { color: var(--brain); }
   <p class="intro">Esto es lo que instala <code>uvx … create-ai-factory mi-proyecto</code>. Tu código de producto (por ejemplo <code>backend/</code> y <code>frontend/</code>) vive al lado y la fábrica lo trabaja.</p>
   <div class="arbol"><table>
     <tr><td>CLAUDE.md</td><td><span class="chip brain">guía</span></td><td>Reglas cortas que lee cualquier sesión de Claude: “siempre”, “nunca” y el stack. Máximo unas 25 líneas de stack, porque se carga siempre y cuesta tokens.</td></tr>
-    <tr><td>.claude/agents/</td><td><span class="chip ia">rol</span></td><td>9 agentes: spec-writer, builder, 4 revisores, approver, clasificador de riesgo y arquitecto. Cada uno dice quién es, sus reglas que no se negocian y el JSON que debe entregar.</td></tr>
-    <tr><td>.claude/skills/</td><td><span class="chip ia">método</span></td><td>6 skills: cómo se escribe una spec, cómo se hace TDD, cómo se depura, cómo se revisa código y seguridad, cómo se registra una decisión. Sirven para cualquier proyecto.</td></tr>
+    <tr><td>.claude/agents/</td><td><span class="chip ia">rol</span></td><td>11 agentes: triaje, planificador, spec-writer, builder, 4 revisores, approver, clasificador de riesgo y arquitecto. Cada uno dice quién es, sus reglas que no se negocian y el JSON que debe entregar.</td></tr>
+    <tr><td>.claude/skills/</td><td><span class="chip ia">método</span></td><td>7 skills: cómo se escribe una spec, cómo se descompone un plan, cómo se hace TDD, cómo se depura, cómo se revisa código y seguridad, cómo se registra una decisión. Sirven para cualquier proyecto.</td></tr>
     <tr><td>.claude/commands/</td><td><span class="chip humano">atajos</span></td><td><code>/iniciar-proyecto</code>, <code>/planificar-mvp</code>, <code>/tarea</code>, <code>/estado</code>.</td></tr>
     <tr><td>brain/</td><td><span class="chip brain">memoria</span></td><td>La memoria del proyecto, en archivos. Ningún agente recuerda nada entre pasos: lo que importa queda aquí.</td></tr>
     <tr><td>  INDICE.md</td><td></td><td>El mapa. Los agentes leen esto primero y abren solo lo que aplica a su tarea.</td></tr>
@@ -261,7 +261,7 @@ pre .b { color: var(--brain); }
   <p class="intro">El diagrama del README resume el viaje. Debajo está cada paso con lo que recibe, lo que entrega, qué lo obliga a cumplirse y qué pasa si falla.</p>
   <div class="lienzo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 600" role="img" aria-labelledby="t d">
   <title id="t">IA Factory: recorrido de una tarea</title>
-  <desc id="d">Entrada, spec writer, puerta de spec, builder, puerta TDD, puertas, cuatro revisores en paralelo, approver, riesgo y fusión en main o aprobación humana. El brain alimenta a los agentes, las correcciones vuelven al builder y el conductor en Python orquesta todo.</desc>
+  <desc id="d">Entrada, triaje (spec, camino rápido o plan), spec writer, puerta de spec, builder, puerta TDD, puertas, cuatro revisores en paralelo, approver, riesgo y fusión en main o aprobación humana. El brain alimenta a los agentes, las correcciones vuelven al builder y el conductor en Python orquesta todo.</desc>
   <defs>
     <pattern id="puntos" width="28" height="28" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1" fill="#1c2433"/>
@@ -284,6 +284,9 @@ pre .b { color: var(--brain); }
     </marker>
     <marker id="flecha-verde" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M2 1L8 5L2 9" fill="none" stroke="#34d399" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="flecha-naranja" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#f0855a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="flecha-oro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M2 1L8 5L2 9" fill="none" stroke="#b89a3e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -363,7 +366,18 @@ pre .b { color: var(--brain); }
   <path d="M705 288 V440" stroke="#ef4444" stroke-width="1.6" fill="none"/>
   <path d="M1110 288 V440 H510 V294" stroke="#ef4444" stroke-width="1.6" fill="none" marker-end="url(#flecha-roja)"/>
   <circle cx="705" cy="440" r="3" fill="#ef4444"/>
-  <text x="808" y="466" text-anchor="middle" fill="#f87171" font-size="13.5">Vuelve con el error exacto o las correcciones · máximo 3 vueltas</text>
+  <text x="808" y="466" text-anchor="middle" fill="#f87171" font-size="13.5">Vuelve con el error exacto · si el mismo fallo se repite, se detiene · máximo 2 o 3 vueltas</text>
+
+  <!-- Triaje (agente) y camino rápido -->
+  <g>
+    <path d="M208 238 V196 H440 V207" fill="none" stroke="#f0855a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#flecha-naranja)"/>
+    <text x="284" y="189" text-anchor="middle" fill="#f0855a" font-size="12.5">camino rápido: ficha, sin spec</text>
+    <circle cx="208" cy="250" r="12" fill="#0a0e15" stroke="#f0855a" stroke-width="1.6"/>
+    <text x="208" y="255" text-anchor="middle" fill="#f0855a" font-size="14" font-weight="700">✳</text>
+    <path d="M208 262 V292" stroke="#7a3f28" stroke-width="1.2" stroke-dasharray="3 4"/>
+    <text class="opus" x="208" y="312" text-anchor="middle">✳ triaje · Sonnet</text>
+    <text class="sub" x="208" y="330" text-anchor="middle" font-size="12">spec · rápido · plan</text>
+  </g>
 
   <!-- Puertas de spec y TDD (código, sin IA) -->
   <g>
@@ -382,7 +396,7 @@ pre .b { color: var(--brain); }
   <!-- Entrada -->
   <rect class="caja" x="40" y="212" width="150" height="76" rx="14"/>
   <text class="tit" x="115" y="244" text-anchor="middle">Entrada</text>
-  <text class="sub" x="115" y="268" text-anchor="middle">texto · error · issue</text>
+  <text class="sub" x="115" y="268" text-anchor="middle">texto · error · plan</text>
 
   <!-- Spec writer -->
   <rect class="caja" x="230" y="212" width="160" height="76" rx="14"/>
@@ -473,19 +487,20 @@ pre .b { color: var(--brain); }
   <div class="mapa-pasos" aria-label="Saltar a un paso">
     <a class="codigo" href="#p1">1 Entrada</a><span class="flecha">→</span>
     <a class="codigo" href="#p2">2 Cola</a><span class="flecha">→</span>
-    <a class="ia" href="#p3">3 Spec</a><span class="flecha">→</span>
-    <a class="codigo" href="#p4">4 Puerta spec</a><span class="flecha">→</span>
-    <a class="codigo" href="#p5">5 Carril</a><span class="flecha">→</span>
-    <a class="ia" href="#p6">6 Builder</a><span class="flecha">→</span>
-    <a class="codigo" href="#p7">7 Puerta TDD</a><span class="flecha">→</span>
-    <a class="codigo" href="#p8">8 Puertas</a><span class="flecha">→</span>
-    <a class="ia" href="#p9">9 Revisores</a><span class="flecha">→</span>
-    <a class="ia" href="#p10">10 Approver</a><span class="flecha">→</span>
-    <a class="codigo" href="#p11">11 Integración</a><span class="flecha">→</span>
-    <a class="codigo" href="#p12">12 Riesgo</a><span class="flecha">→</span>
-    <a class="humano" href="#p13">13 Fusión</a><span class="flecha">→</span>
-    <a class="codigo" href="#p14">14 Registro</a><span class="flecha">→</span>
-    <a class="humano" href="#p15">15 Producción</a>
+    <a class="ia" href="#p3">3 Triaje</a><span class="flecha">→</span>
+    <a class="ia" href="#p4">4 Spec</a><span class="flecha">→</span>
+    <a class="codigo" href="#p5">5 Puerta spec</a><span class="flecha">→</span>
+    <a class="codigo" href="#p6">6 Carril</a><span class="flecha">→</span>
+    <a class="ia" href="#p7">7 Builder</a><span class="flecha">→</span>
+    <a class="codigo" href="#p8">8 Puerta TDD</a><span class="flecha">→</span>
+    <a class="codigo" href="#p9">9 Puertas</a><span class="flecha">→</span>
+    <a class="ia" href="#p10">10 Revisores</a><span class="flecha">→</span>
+    <a class="ia" href="#p11">11 Approver</a><span class="flecha">→</span>
+    <a class="codigo" href="#p12">12 Integración</a><span class="flecha">→</span>
+    <a class="codigo" href="#p13">13 Riesgo</a><span class="flecha">→</span>
+    <a class="humano" href="#p14">14 Fusión</a><span class="flecha">→</span>
+    <a class="codigo" href="#p15">15 Registro</a><span class="flecha">→</span>
+    <a class="humano" href="#p16">16 Producción</a>
   </div>
 
   <div class="pasos">
@@ -511,7 +526,18 @@ pre .b { color: var(--brain); }
     </div></div>
 
     <div class="paso ia" id="p3"><div class="riel"><span class="num">3</span></div><div class="tarjeta">
-      <div class="titulo"><h3>Spec writer escribe el contrato</h3><span class="chip ia">IA · Opus</span></div>
+      <div class="titulo"><h3>Triaje: ¿spec, rápido o plan?</h3><span class="chip ia">IA · Sonnet</span></div>
+      <p>No todo lo que entra necesita spec. Un agente barato lee el pedido, el índice del brain y el mapa de módulos, y elige el camino. Ante la duda, elige spec.</p>
+      <div class="campos">
+        <div class="campo"><span class="etiqueta">Spec</span><p>Comportamiento visible, contratos (API, datos, eventos), reglas de negocio o varios módulos. Sigue al paso 4.</p></div>
+        <div class="campo"><span class="etiqueta">Rápido</span><p>Corrección acotada, texto, estilo o configuración. Escribe una <code>ficha.md</code> con objetivo y criterios, y salta al paso 6.</p></div>
+        <div class="campo"><span class="etiqueta">Plan</span><p>Un MVP o un plan con varias funcionalidades. Va al planificador, que propone el grafo de tareas para que lo apruebes.</p></div>
+        <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Si su respuesta no es válida, el conductor usa el camino seguro: spec. Si una tarea “rápida” resulta grande, el builder entrega <code>necesita_spec</code> y la tarea pasa sola al camino spec. Puedes forzar el camino con <code>--camino</code>.</p></div>
+      </div>
+    </div></div>
+
+    <div class="paso ia" id="p4"><div class="riel"><span class="num">4</span></div><div class="tarjeta">
+      <div class="titulo"><h3>Spec writer escribe el contrato</h3><span class="chip ia">solo camino spec</span><span class="chip ia">IA · Opus</span></div>
       <p>Convierte el pedido en una spec: objetivo, historias, requisitos en notación EARS (“CUANDO llegue un mensaje, el sistema DEBE…”), escenarios de aceptación con valores concretos, casos borde, lo que queda fuera y el plan para el builder. Cada dato lleva su fuente: <code>[pedido]</code>, <code>[ADR-0002]</code>, <code>[archivo: ruta]</code> o <code>[spec T-003]</code>.</p>
       <div class="campos">
         <div class="campo"><span class="etiqueta">Recibe</span><p>Skill <code>spec-driven-development</code> + <code>brain/procesos/spec-writer.md</code> + el pedido. Lee el índice del brain, los ADR que aplican, las specs fusionadas y el código.</p></div>
@@ -520,7 +546,7 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso codigo" id="p4"><div class="riel"><span class="num">4</span></div><div class="tarjeta">
+    <div class="paso codigo" id="p5"><div class="riel"><span class="num">5</span></div><div class="tarjeta">
       <div class="titulo"><h3>Puerta de spec</h3><span class="chip codigo">código</span></div>
       <p><code>puerta_spec.py</code> revisa la spec como un corrector estricto: están las 9 secciones, cada requisito tiene ID <code>RF-001</code> y la palabra DEBE, cada escenario <code>EA-001 (RF-001)</code> tiene dado, cuando y entonces, todo requisito está cubierto por un escenario, y cada fuente citada existe de verdad en el disco.</p>
       <div class="campos">
@@ -530,7 +556,7 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso codigo" id="p5"><div class="riel"><span class="num">5</span></div><div class="tarjeta">
+    <div class="paso codigo" id="p6"><div class="riel"><span class="num">6</span></div><div class="tarjeta">
       <div class="titulo"><h3>Carril propio</h3><span class="chip codigo">código</span></div>
       <p>Cada tarea trabaja en su rama <code>factory/T-007</code> y en su propia copia del repo (un worktree en <code>mi-proyecto.carriles/T-007</code>). Así tres tareas avanzan en paralelo sin pisarse.</p>
       <div class="campos">
@@ -539,17 +565,18 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso ia" id="p6"><div class="riel"><span class="num">6</span></div><div class="tarjeta">
+    <div class="paso ia" id="p7"><div class="riel"><span class="num">7</span></div><div class="tarjeta">
       <div class="titulo"><h3>Builder construye con TDD</h3><span class="chip ia">IA · Opus</span></div>
-      <p>Implementa la spec en ciclos cortos: primero un test que falla (commit <code>T-007: rojo - …</code>), luego el código mínimo que lo pasa (<code>verde</code>), y si hace falta, limpia (<code>refactor</code>). Un comportamiento a la vez.</p>
+      <p>Implementa la spec (o la ficha, en el camino rápido) en ciclos cortos: primero un test que falla (commit <code>T-007: rojo - …</code>), luego el código mínimo que lo pasa (<code>verde</code>), y si hace falta, limpia (<code>refactor</code>). Un comportamiento a la vez.</p>
       <div class="campos">
         <div class="campo"><span class="etiqueta">Recibe</span><p>Skill <code>tdd</code> + <code>brain/procesos/builder.md</code> + <code>brain/convenciones/codigo.md</code> + la spec. El contexto del proyecto le llega a través de la spec.</p></div>
+        <div class="campo"><span class="etiqueta">Antes de entregar</span><p>Corre él mismo las puertas del proyecto: el prompt le trae los comandos. Una puerta en rojo en el conductor le costaría una vuelta.</p></div>
         <div class="campo"><span class="etiqueta">Si se traba</span><p>Responde <code>{"estado":"bloqueado"}</code> con el motivo y la tarea pasa a esperarte.</p></div>
         <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>Permisos prohibidos: editar <code>factory/</code>, <code>.claude/</code> o <code>brain/</code>, y los comandos de git peligrosos. No puede cambiar sus propias reglas ni las puertas que lo van a juzgar.</p></div>
       </div>
     </div></div>
 
-    <div class="paso codigo" id="p7"><div class="riel"><span class="num">7</span></div><div class="tarjeta">
+    <div class="paso codigo" id="p8"><div class="riel"><span class="num">8</span></div><div class="tarjeta">
       <div class="titulo"><h3>Puerta TDD</h3><span class="chip codigo">código</span></div>
       <p>Recorre los commits de la rama. Exige que el primer commit tenga solo tests, que no haya código antes de un test, y vuelve a ese commit rojo para correr la puerta <code>tests</code>: tiene que fallar. Un test que ya pasaba antes del código no prueba nada.</p>
       <div class="campos">
@@ -558,7 +585,7 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso codigo" id="p8"><div class="riel"><span class="num">8</span></div><div class="tarjeta">
+    <div class="paso codigo" id="p9"><div class="riel"><span class="num">9</span></div><div class="tarjeta">
       <div class="titulo"><h3>Puertas del proyecto</h3><span class="chip codigo">código</span></div>
       <p>Corre en orden los comandos de <code>config.json</code> → <code>puertas</code>: lint, tipos, tests y test de arquitectura. Lo más rápido primero. Pasa o no pasa según el código de salida del comando.</p>
       <div class="campos">
@@ -568,9 +595,9 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso ia" id="p9"><div class="riel"><span class="num">9</span></div><div class="tarjeta">
+    <div class="paso ia" id="p10"><div class="riel"><span class="num">10</span></div><div class="tarjeta">
       <div class="titulo"><h3>Revisores en paralelo</h3><span class="chip ia">IA · Sonnet</span></div>
-      <p>Seguridad y código revisan siempre. UX y UI solo cuando el cambio toca <code>frontend/**</code>. Cada uno compara el diff con la spec desde su especialidad.</p>
+      <p>Seguridad y código revisan siempre. UX y UI solo cuando el cambio toca <code>frontend/**</code>. Cada uno compara el diff con la spec desde su especialidad. Desde la segunda vuelta, los que aprobaron no repiten, y los que rechazaron solo <strong>verifican</strong> sus hallazgos anteriores.</p>
       <div class="campos">
         <div class="campo"><span class="etiqueta">Produce</span><p><code>revisiones/v1-revisor-codigo.json</code> con aprobado o hallazgos (archivo, línea, severidad, regla).</p></div>
         <div class="campo"><span class="etiqueta">Recibe</span><p>Su skill (<code>revision-de-codigo</code>, <code>revision-de-seguridad</code>) + su proceso + el diff + la spec.</p></div>
@@ -578,16 +605,16 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso ia" id="p10"><div class="riel"><span class="num">10</span></div><div class="tarjeta">
+    <div class="paso ia" id="p11"><div class="riel"><span class="num">11</span></div><div class="tarjeta">
       <div class="titulo"><h3>Approver</h3><span class="chip ia">IA · Opus · solo si alguien rechaza</span></div>
       <p>Lee los hallazgos y decide cuáles son reales. Si todos eran falsos positivos, aprueba y la tarea sigue. Si no, junta lo que sí hay que corregir en instrucciones claras para el builder.</p>
       <div class="campos">
-        <div class="campo falla"><span class="etiqueta">Vuelta de corrección</span><p>La tarea vuelve al paso 6 con las correcciones. Máximo 3 vueltas; a la cuarta queda <code>detenida</code> con la última causa.</p></div>
+        <div class="campo falla"><span class="etiqueta">Vuelta de corrección</span><p>La tarea vuelve al paso 7 con las correcciones. Máximo 2 vueltas en el camino rápido y 3 en el de spec. Si el mismo fallo se repite igual dos veces seguidas, se detiene antes, con un <code>diagnostico.md</code>.</p></div>
         <div class="campo cumple"><span class="etiqueta">Qué lo hace cumplirse</span><p>El contador <code>vueltas</code> en <code>estado.json</code> y <code>max_vueltas</code> en la configuración.</p></div>
       </div>
     </div></div>
 
-    <div class="paso codigo" id="p11"><div class="riel"><span class="num">11</span></div><div class="tarjeta">
+    <div class="paso codigo" id="p12"><div class="riel"><span class="num">12</span></div><div class="tarjeta">
       <div class="titulo"><h3>Integración</h3><span class="chip codigo">código</span></div>
       <p>Trae lo último de <code>main</code> a la rama. Si llegó código nuevo de otra tarea, repite las puertas. Si hay conflictos, se los devuelve al builder.</p>
       <div class="campos">
@@ -595,7 +622,7 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso codigo" id="p12"><div class="riel"><span class="num">12</span></div><div class="tarjeta">
+    <div class="paso codigo" id="p13"><div class="riel"><span class="num">13</span></div><div class="tarjeta">
       <div class="titulo"><h3>Clasificación de riesgo</h3><span class="chip codigo">reglas</span> <span class="chip ia">luego IA</span></div>
       <p>Primero las reglas de <code>riesgo.json</code>. Crítico gana siempre: tocar <code>factory/</code>, auth, migraciones, SQL, Docker o dependencias. Menor: solo docs, estilos o textos y como máximo 150 líneas. Si ninguna regla decide, pregunta al clasificador (Opus).</p>
       <div class="campos">
@@ -604,7 +631,7 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso humano" id="p13"><div class="riel"><span class="num">13</span></div><div class="tarjeta">
+    <div class="paso humano" id="p14"><div class="riel"><span class="num">14</span></div><div class="tarjeta">
       <div class="titulo"><h3>Fusión o tu aprobación</h3><span class="chip codigo">menor: solo</span> <span class="chip humano">crítico: tú</span></div>
       <p>Si es menor, el conductor fusiona en <code>main</code>. Si es crítico, la tarea queda en <code>esperando_aprobacion</code>: revisas la rama y ejecutas <code>aprobar T-007</code> o <code>rechazar T-007 "motivo"</code>. Rechazar la devuelve al builder con tu motivo.</p>
       <div class="campos">
@@ -612,7 +639,7 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso codigo" id="p14"><div class="riel"><span class="num">14</span></div><div class="tarjeta">
+    <div class="paso codigo" id="p15"><div class="riel"><span class="num">15</span></div><div class="tarjeta">
       <div class="titulo"><h3>Registro en el brain</h3><span class="chip codigo">código</span></div>
       <p>La spec se copia a <code>brain/specs/T-007.md</code> y se agrega una línea en su índice. Se limpia el worktree. Las tareas que dependían de esta se desbloquean.</p>
       <div class="campos">
@@ -620,17 +647,27 @@ pre .b { color: var(--brain); }
       </div>
     </div></div>
 
-    <div class="paso fin" id="p15"><div class="riel"><span class="num">15</span></div><div class="tarjeta">
+    <div class="paso fin" id="p16"><div class="riel"><span class="num">16</span></div><div class="tarjeta">
       <div class="titulo"><h3>Producción</h3><span class="chip bien">tu CI/CD</span></div>
       <p>La fábrica termina en <code>main</code>. El despliegue lo hace tu CI/CD, que debe correr las mismas puertas. Si algo falla en producción, el error vuelve a entrar como tarea en el paso 1.</p>
     </div></div>
 
   </div>
+
+  <h3>Tres caminos de entrada</h3>
+  <div class="comandos"><table>
+    <thead><tr><th>Camino</th><th>Cuándo</th><th>Qué pasa</th></tr></thead>
+    <tbody>
+      <tr><td>spec</td><td>Cambia un comportamiento visible, un contrato, una regla de negocio o varios módulos.</td><td>Spec-writer, puerta de spec y todo el recorrido. La spec queda en <code>brain/specs/</code> como contrato.</td></tr>
+      <tr><td>rápido</td><td>Corrección acotada, texto, estilo, configuración o refactor sin cambio de comportamiento.</td><td>Ficha corta y builder con TDD (test de regresión si es un error), puertas, revisores y riesgo. Lo crítico igual te pide aprobación.</td></tr>
+      <tr><td>plan</td><td>Un MVP o un plan con varias funcionalidades: <code>plan --archivo docs/plan.md</code>.</td><td>El planificador propone el grafo de tareas, la puerta de plan lo revisa, tú apruebas <code>plan-propuesto.md</code> y se crean todas con su camino y sus dependencias.</td></tr>
+    </tbody>
+  </table></div>
 </section>
 
 <section class="seccion" id="cumplir">
   <span class="etiqueta">4 · Qué obliga a cumplir</span>
-  <h2>Ocho mecanismos que no dependen de la buena voluntad del agente</h2>
+  <h2>Once mecanismos que no dependen de la buena voluntad del agente</h2>
   <p class="intro">Pedirle algo a una IA en el prompt es una sugerencia. Estos mecanismos son obligaciones: si no se cumplen, el trabajo no avanza.</p>
   <div class="mecanismos">
     <div class="mecanismo"><span class="n">01</span><h3>El orden lo pone el código</h3><p>El conductor es Python. Él decide qué paso sigue; los agentes nunca se llaman entre sí ni eligen el siguiente paso.</p><span class="donde">factory/conductor/conductor.py</span></div>
@@ -640,7 +677,10 @@ pre .b { color: var(--brain); }
     <div class="mecanismo"><span class="n">05</span><h3>Entregas en JSON</h3><p>Cada agente debe terminar con un JSON de forma fija. Si no lo hace, el conductor elige lo más seguro: detiene la tarea, o si es el clasificador, la marca como crítica.</p><span class="donde">.claude/agents/*.md → “Entrega”</span></div>
     <div class="mecanismo"><span class="n">06</span><h3>Agentes sin memoria</h3><p>Cada paso es un <code>claude -p</code> nuevo que solo ve su paquete de archivos. No arrastra errores ni contexto de otra tarea, y cuesta menos tokens.</p><span class="donde">runner.py · factory/tareas/T-xxx/</span></div>
     <div class="mecanismo"><span class="n">07</span><h3>Aislamiento con git</h3><p>Una rama y un worktree por tarea, un candado para integrar, y solo el conductor fusiona. Un agente no puede romper <code>main</code>.</p><span class="donde">mi-proyecto.carriles/ · .integracion.lock</span></div>
-    <div class="mecanismo"><span class="n">08</span><h3>Límites duros</h3><p>3 vueltas de corrección, 2 de spec, US$ 5 por tarea, US$ 30 por día, 30 minutos por paso. Al pasarse, la tarea se detiene y te avisa en vez de gastar sin fin.</p><span class="donde">config.json → max_vueltas, presupuesto_usd_*</span></div>
+    <div class="mecanismo"><span class="n">08</span><h3>Límites por camino</h3><p>Rápido: 2 vueltas, US$ 1,5 y 30 minutos de trabajo. Spec: 3 vueltas, US$ 5 y 90 minutos. 20 minutos por paso y US$ 30 por día. Al pasarse, la tarea se detiene y te avisa.</p><span class="donde">config.json → limites</span></div>
+    <div class="mecanismo"><span class="n">09</span><h3>Detector de sin progreso</h3><p>El conductor saca una huella de cada fallo. Si el mismo fallo se repite igual en dos vueltas seguidas, para y escribe <code>diagnostico.md</code> en vez de gastar otra vuelta.</p><span class="donde">conductor.py → devolver · util.py → huella_de_fallo</span></div>
+    <div class="mecanismo"><span class="n">10</span><h3>Revisión de verificación</h3><p>En la segunda vuelta los revisores no buscan cosas nuevas: verifican lo que pidieron. Algo nuevo bloquea solo si es grave; lo demás va a <code>notas.md</code>. Así la meta no se mueve.</p><span class="donde">conductor.py → revisar</span></div>
+    <div class="mecanismo"><span class="n">11</span><h3>Puerta de plan</h3><p>Un plan se descompone en un grafo que el código revisa: sin ciclos, dependencias que existen y cada tarea con una fuente real del plan. Nada se crea sin tu aprobación.</p><span class="donde">puerta_plan.py</span></div>
   </div>
 </section>
 
@@ -698,6 +738,7 @@ pre .b { color: var(--brain); }
       <text class="t" x="500" y="292">reintentar T-xxx la devuelve a la cola · descartar la cierra</text>
     </svg>
   </div>
+  <p class="pie">Además: <code>clasificando</code> mientras corre el triaje, <code>planificando</code> mientras se descompone un plan, y <code>planificada</code> cuando apruebas un plan y se crean sus tareas.</p>
   <div class="dos">
     <div class="bloque">
       <h3>Qué recibe cada agente</h3>
@@ -854,7 +895,8 @@ layers = [
 
   <h3>Cuándo entra la hexagonal en la fábrica</h3>
   <div class="ejemplo">
-    <div class="fila"><span class="chip humano">una vez</span><p><code>/iniciar-proyecto</code>: el arquitecto te entrevista, propone el mapa de carpetas y tú lo apruebas. Escribe el ADR, <code>STACK.md</code>, la sección de <code>CLAUDE.md</code>, las puertas y el riesgo. Crea las carpetas vacías con un archivo que explica qué va en cada capa, y verifica que todas las puertas pasen.</p></div>
+    <div class="fila"><span class="chip humano">existente</span><p>Si el proyecto ya existe, <code>create-ai-factory --existente</code> acopla la fábrica en la rama <code>factory/acople</code> sin sobrescribir nada, y <code>/iniciar-proyecto</code> entra al Modo 3: lee tu stack, tu arquitectura y tus carpetas con evidencia, corre las puertas para partir en verde y escribe el brain y <code>brain/MAPA.md</code>. Describe la arquitectura que hay; si quieres llevarla a hexagonal, queda como un ADR de objetivo que se cumple con tareas.</p></div>
+    <div class="fila"><span class="chip humano">una vez</span><p><code>/iniciar-proyecto</code> en un proyecto nuevo: el arquitecto te entrevista, propone el mapa de carpetas y tú lo apruebas. Escribe el ADR, <code>STACK.md</code>, la sección de <code>CLAUDE.md</code>, las puertas y el riesgo. Crea las carpetas vacías con un archivo que explica qué va en cada capa, y verifica que todas las puertas pasen.</p></div>
     <div class="fila"><span class="chip ia">cada tarea</span><p>El spec-writer lee el ADR y el mapa, y el builder construye de adentro hacia afuera: dominio, puerto, caso de uso, adaptador y conexión en <code>arranque.py</code>, cada uno con su rojo y su verde.</p></div>
     <div class="fila"><span class="chip codigo">siempre</span><p>La puerta de arquitectura revisa cada cambio. Si un día alguien importa la base de datos desde el dominio, la tarea no pasa.</p></div>
   </div>
@@ -883,15 +925,17 @@ layers = [
   <div class="comandos"><table>
     <thead><tr><th>Comando</th><th>Para qué</th></tr></thead>
     <tbody>
-      <tr><td>uvx --from git+https://github.com/criptofero/create-ai-factory create-ai-factory mi-proyecto</td><td>Crea un proyecto nuevo con la fábrica y su primer commit.</td></tr>
+      <tr><td>uvx --from git+https://github.com/criptofero/create-ai-factory create-ai-factory mi-proyecto</td><td>Crea un proyecto nuevo con la fábrica y su primer commit. Con <code>--existente &lt;carpeta&gt;</code> la acopla a un proyecto que ya existe.</td></tr>
       <tr><td>/iniciar-proyecto</td><td>Una vez. El arquitecto define stack y arquitectura contigo y levanta la base.</td></tr>
       <tr><td>/planificar-mvp</td><td>Propone el MVP como tareas pequeñas con dependencias y las crea cuando apruebas.</td></tr>
-      <tr><td>/tarea &lt;pedido&gt;</td><td>Agrega una tarea a la cola.</td></tr>
+      <tr><td>/tarea &lt;pedido&gt;</td><td>Agrega una tarea a la cola; el triaje decide el camino.</td></tr>
+      <tr><td>… cli.py nueva "…" --camino rapido</td><td>Fuerza el camino (spec o rapido) y se salta el triaje.</td></tr>
+      <tr><td>… cli.py plan --archivo docs/plan.md</td><td>Descompone un plan o MVP; las tareas se crean cuando apruebas.</td></tr>
       <tr><td>python factory/conductor/cli.py correr</td><td>Arranca la fábrica hasta que no quede trabajo o algo te necesite.</td></tr>
       <tr><td>… cli.py estado [T-007]</td><td>Qué está pasando con todas las tareas, o con una.</td></tr>
       <tr><td>… cli.py responder T-007 "texto"</td><td>Contesta las preguntas del spec-writer.</td></tr>
-      <tr><td>… cli.py aprobar T-007</td><td>Fusiona una tarea crítica.</td></tr>
-      <tr><td>… cli.py rechazar T-007 "motivo"</td><td>La devuelve al builder con tu motivo.</td></tr>
+      <tr><td>… cli.py aprobar T-007</td><td>Fusiona una tarea crítica, o crea las tareas de un plan.</td></tr>
+      <tr><td>… cli.py rechazar T-007 "motivo"</td><td>La devuelve al builder con tu motivo, o un plan al planificador.</td></tr>
       <tr><td>… cli.py reintentar T-007</td><td>Vuelve a poner en marcha una tarea detenida.</td></tr>
       <tr><td>… cli.py descartar T-007</td><td>La cierra y borra su rama.</td></tr>
     </tbody>

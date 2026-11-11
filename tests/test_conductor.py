@@ -15,6 +15,7 @@ RAIZ_PAQUETE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ_PAQUETE / 'template' / 'factory' / 'conductor'))
 
 from conductor import Conductor, cargar_config  # noqa: E402
+from puerta_plan import verificar_plan  # noqa: E402
 
 os.environ.update({
     'GIT_AUTHOR_NAME': 'Prueba',
@@ -99,6 +100,30 @@ Crear {modulo}.
 1. Test de que existe el archivo."""
 
 
+PLAN = """# MVP de prueba
+
+## Base del sistema
+Esqueleto del proyecto y modelo de datos de conversaciones.
+
+## Inbox de mensajes
+Ver y responder los mensajes que llegan, sobre la base del sistema.
+
+## Textos de la interfaz
+Corregir los textos de bienvenida.
+"""
+
+PLAN_ENTREGA = {'tareas': [
+    {'clave': 'P1', 'titulo': 'Base', 'pedido': 'Crear el esqueleto y el modelo de conversaciones.', 'camino': 'spec',
+     'depende_de': [], 'modulos': ['src/base'], 'fuente': 'Base del sistema'},
+    {'clave': 'P2', 'titulo': 'Inbox', 'pedido': 'Mostrar y responder los mensajes que llegan al inbox.', 'camino': 'spec',
+     'depende_de': ['P1'], 'modulos': ['src/inbox'], 'fuente': 'Inbox de mensajes'},
+    {'clave': 'P3', 'titulo': 'Textos', 'pedido': 'Corregir los textos de bienvenida de la interfaz.', 'camino': 'rapido',
+     'depende_de': [], 'modulos': ['src/textos'], 'fuente': 'Textos de la interfaz'},
+], 'preguntas': []}
+
+PLAN_INVENTADO = {'tareas': [{**PLAN_ENTREGA['tareas'][0], 'fuente': 'Ventas por WhatsApp'}], 'preguntas': []}
+
+
 class RunnerFalso:
     """comportamiento[id] = {modulos, depende_de, preguntas, archivo, romper_veces, rechazar_veces, siempre_romper,
     spec_mala_veces, codigo_primero, test_que_pasa}"""
@@ -124,16 +149,31 @@ class RunnerFalso:
         self.contadores[clave] = self.contadores.get(clave, 0) + 1
         n = self.contadores[clave]
         archivo_rel = c.get('archivo', f'src/{id}.txt')
-        if agente == 'spec-writer':
+        if agente == 'triaje':
+            texto = json.dumps({
+                'camino': c.get('camino', 'spec'), 'motivo': 'prueba', 'modulos': c.get('modulos', [archivo_rel]),
+                'ficha': {'objetivo': f'Crear {archivo_rel}', 'criterios': [f'Existe {archivo_rel}']},
+            })
+        elif agente == 'planificador':
+            entrega = c['plan_malo'] if n <= c.get('plan_malo_veces', 0) else c['plan']
+            texto = f'Propuesta:\n```json\n{json.dumps(entrega)}\n```'
+        elif agente == 'spec-writer':
             meta = {
                 'modulos': c.get('modulos', [archivo_rel]),
                 'depende_de': c.get('depende_de', []),
-                'preguntas': c.get('preguntas', []) if n == 1 else [],
+                'preguntas': c.get('preguntas', []) if n == 1 or c.get('preguntas_siempre') else [],
             }
             es_error = 'Origen: error' in prompt
             spec = '# Spec mala\n\n## Objetivo\nx' if n <= c.get('spec_mala_veces', 0) else spec_valida(id, archivo_rel, es_error)
             texto = f'{spec}\n\n```json\n{json.dumps(meta)}\n```'
+        elif agente == 'builder' and c.get('necesita_spec') and n == 1:
+            texto = '```json\n{"estado": "necesita_spec", "motivo": "cambia un contrato"}\n```'
         elif agente == 'builder':
+            if c.get('romper_distinto'):
+                # Cada intento falla con un error distinto: hay progreso aparente, así que manda el máximo de vueltas.
+                otro = Path(cwd) / 'src' / f'{id}-{"abcdefgh"[n]}.txt'
+                otro.parent.mkdir(parents=True, exist_ok=True)
+                otro.write_text('ROMPER\n', encoding='utf-8')
             archivo = Path(cwd) / archivo_rel
             test = Path(cwd) / 'tests' / f'{id}_test.txt'
             archivo.parent.mkdir(parents=True, exist_ok=True)
@@ -153,6 +193,8 @@ class RunnerFalso:
         elif agente.startswith('revisor-'):
             rechaza = agente == 'revisor-codigo' and n <= c.get('rechazar_veces', 0)
             v = {'aprobado': False, 'hallazgos': [{'gravedad': 'media', 'archivo': 'src', 'detalle': 'falta algo'}]} if rechaza else {'aprobado': True, 'hallazgos': []}
+            if 'revisión de verificación' in prompt and c.get('nuevo_en_verificacion'):
+                v = {'aprobado': False, 'hallazgos': [{'gravedad': 'media', 'archivo': 'src/otro', 'detalle': 'algo nuevo', 'previo': False}]}
             texto = json.dumps(v)
         elif agente == 'approver':
             texto = json.dumps({'decision': 'corregir', 'instrucciones': ['1. agrega lo que falta']})
@@ -192,7 +234,7 @@ class PruebasConductor(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(os.path.exists(c.carril('T-001')), 'el worktree se eliminó')
         self.assertEqual(
             [l['agente'] for l in f.llamadas],
-            ['spec-writer', 'builder', 'revisor-seguridad', 'revisor-codigo', 'clasificador-riesgo'],
+            ['triaje', 'spec-writer', 'builder', 'revisor-seguridad', 'revisor-codigo', 'clasificador-riesgo'],
         )
         self.assertFalse(f.de('revisor-ux'), 'sin cambios de frontend no se lanza revisor UX')
         self.assertFalse(f.de('approver'), 'si todos aprueban no se gasta en el approver')
@@ -254,8 +296,8 @@ class PruebasConductor(unittest.IsolatedAsyncioTestCase):
 
     async def test_se_detiene_al_superar_el_maximo_de_vueltas(self):
         p = proyecto_nuevo()
-        p['config']['max_vueltas'] = 2
-        f = RunnerFalso({'T-001': {'siempre_romper': True}})
+        p['config']['limites']['spec']['max_vueltas'] = 2
+        f = RunnerFalso({'T-001': {'romper_distinto': True}})
         c = crear_conductor(p, f)
         c.nueva('x')
         await c.correr()
@@ -264,6 +306,149 @@ class PruebasConductor(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(t['estado'], 'detenida')
         self.assertIn('vueltas', t['motivo'])
         self.assertEqual(len(f.de('builder')), 3)
+        self.assertIn('reintentar T-001', c.almacen.leer_archivo('T-001', 'diagnostico.md'))
+
+    async def test_si_el_mismo_fallo_se_repite_se_detiene_sin_gastar_mas_vueltas(self):
+        p = proyecto_nuevo()
+        f = RunnerFalso({'T-001': {'siempre_romper': True}})
+        c = crear_conductor(p, f)
+        c.nueva('x')
+        await c.correr()
+
+        t = c.almacen.leer('T-001')
+        self.assertEqual(t['estado'], 'detenida')
+        self.assertIn('Sin progreso', t['motivo'])
+        self.assertEqual(len(f.de('builder')), 2, 'paró al repetirse el fallo, sin llegar al máximo de 3 vueltas')
+        self.assertIn('Sin progreso', c.almacen.leer_archivo('T-001', 'diagnostico.md'))
+
+    async def test_el_builder_recibe_las_puertas_para_correrlas_antes_de_entregar(self):
+        p = proyecto_nuevo()
+        f = RunnerFalso()
+        c = crear_conductor(p, f)
+        c.nueva('x')
+        await c.correr()
+
+        self.assertIn('## Antes de entregar', f.prompts['builder'])
+        self.assertIn('check_tests.py', f.prompts['builder'])
+
+    async def test_en_la_segunda_vuelta_solo_verifica_el_revisor_que_rechazo(self):
+        p = proyecto_nuevo()
+        f = RunnerFalso({'T-001': {'rechazar_veces': 1, 'nuevo_en_verificacion': True}})
+        c = crear_conductor(p, f)
+        c.nueva('x')
+        await c.correr()
+
+        self.assertEqual(c.almacen.leer('T-001')['estado'], 'fusionada', c.almacen.leer('T-001')['motivo'])
+        self.assertEqual(len(f.de('revisor-seguridad')), 1, 'quien aprobó no vuelve a revisar')
+        self.assertEqual(len(f.de('revisor-codigo')), 2)
+        self.assertIn('algo nuevo', c.almacen.leer_archivo('T-001', 'notas.md'), 'lo nuevo no grave queda como nota y no bloquea')
+
+    async def test_se_detiene_al_superar_los_minutos_de_trabajo(self):
+        p = proyecto_nuevo()
+        p['config']['limites']['spec']['max_minutos'] = 0.0001
+        f = RunnerFalso()
+        c = crear_conductor(p, f)
+        c.nueva('x')
+        await c.correr()
+
+        t = c.almacen.leer('T-001')
+        self.assertEqual(t['estado'], 'detenida')
+        self.assertIn('minutos', t['motivo'])
+        self.assertFalse(f.de('builder'))
+
+    async def test_tras_dos_rondas_de_preguntas_la_tarea_se_detiene(self):
+        p = proyecto_nuevo()
+        f = RunnerFalso({'T-001': {'preguntas': ['¿Cuál?'], 'preguntas_siempre': True}})
+        c = crear_conductor(p, f)
+        c.nueva('x')
+        for respuesta in ('esta', 'la otra'):
+            await c.correr()
+            self.assertEqual(c.almacen.leer('T-001')['estado'], 'esperando_humano')
+            c.responder('T-001', respuesta)
+        await c.correr()
+
+        t = c.almacen.leer('T-001')
+        self.assertEqual(t['estado'], 'detenida')
+        self.assertIn('rondas', t['motivo'])
+
+    async def test_el_triaje_manda_una_correccion_pequena_por_el_camino_rapido(self):
+        p = proyecto_nuevo()
+        f = RunnerFalso({'T-001': {'camino': 'rapido'}})
+        c = crear_conductor(p, f)
+        c.nueva('corregir un texto')
+        await c.correr()
+
+        t = c.almacen.leer('T-001')
+        self.assertEqual(t['estado'], 'fusionada', t['motivo'])
+        self.assertEqual(t['camino'], 'rapido')
+        self.assertFalse(f.de('spec-writer'), 'el camino rápido no escribe spec')
+        self.assertIn('## Ficha', f.prompts['builder'])
+        self.assertIn('Existe src/T-001.txt', f.prompts['builder'])
+        self.assertFalse((Path(p['raiz']) / 'brain' / 'specs' / 'T-001.md').exists(), 'una ficha no es un contrato del brain')
+
+    async def test_si_el_builder_pide_spec_la_tarea_pasa_al_camino_spec(self):
+        p = proyecto_nuevo()
+        f = RunnerFalso({'T-001': {'camino': 'rapido', 'necesita_spec': True}})
+        c = crear_conductor(p, f)
+        c.nueva('parece pequeño')
+        await c.correr()
+
+        t = c.almacen.leer('T-001')
+        self.assertEqual(t['estado'], 'fusionada', t['motivo'])
+        self.assertEqual(t['camino'], 'spec')
+        self.assertEqual(len(f.de('spec-writer')), 1)
+        self.assertEqual(len(f.de('builder')), 2)
+
+    async def test_forzar_el_camino_se_salta_el_triaje(self):
+        p = proyecto_nuevo()
+        f = RunnerFalso()
+        c = crear_conductor(p, f)
+        c.nueva('x', camino='rapido')
+        await c.correr()
+
+        self.assertEqual(c.almacen.leer('T-001')['estado'], 'fusionada')
+        self.assertFalse(f.de('triaje'))
+        self.assertFalse(f.de('spec-writer'))
+
+    async def test_un_plan_aprobado_se_convierte_en_tareas_con_sus_dependencias(self):
+        p = proyecto_nuevo()
+        f = RunnerFalso({'T-001': {'plan': PLAN_ENTREGA, 'plan_malo': PLAN_INVENTADO, 'plan_malo_veces': 1}})
+        c = crear_conductor(p, f)
+        c.nueva(PLAN, origen='plan', camino='plan')
+        await c.correr()
+
+        t = c.almacen.leer('T-001')
+        self.assertEqual(t['estado'], 'esperando_aprobacion', t['motivo'])
+        self.assertEqual(len(f.de('planificador')), 2, 'la primera propuesta citaba una sección inventada')
+        self.assertIn('Ventas por WhatsApp', c.almacen.leer_archivo('T-001', 'puerta-plan-v1.md'))
+        self.assertIn('| P2 |', c.almacen.leer_archivo('T-001', 'plan-propuesto.md'))
+        self.assertEqual(c.almacen.ids(), ['T-001'], 'nada se crea antes de tu aprobación')
+
+        await c.aprobar('T-001')
+        self.assertEqual(c.almacen.leer('T-001')['estado'], 'planificada')
+        base, inbox, texto = (c.almacen.leer(i) for i in ('T-002', 'T-003', 'T-004'))
+        self.assertEqual(base['depende_de'], [])
+        self.assertEqual(inbox['depende_de'], ['T-002'])
+        self.assertEqual(texto['camino'], 'rapido')
+
+        await c.correr()
+        for id in ('T-002', 'T-003', 'T-004'):
+            self.assertEqual(c.almacen.leer(id)['estado'], 'fusionada', c.almacen.leer(id)['motivo'])
+        self.assertFalse(f.de('triaje'), 'las tareas del plan ya traen su camino')
+        self.assertGreater(f.inicio('T-003', 'spec-writer'), f.fin('T-002', 'clasificador-riesgo'))
+
+    async def test_las_tareas_de_un_plan_esperan_si_el_proyecto_no_tiene_stack(self):
+        p = proyecto_nuevo()
+        p['config']['puertas'] = []
+        f = RunnerFalso({'T-001': {'plan': PLAN_ENTREGA}})
+        c = crear_conductor(p, f)
+        c.nueva(PLAN, origen='plan', camino='plan')
+        await c.correr()
+        await c.aprobar('T-001')
+        await c.correr()
+
+        self.assertIn('/iniciar-proyecto', c.almacen.leer('T-002')['motivo'])
+        self.assertFalse(f.de('spec-writer'))
 
     async def test_un_cambio_en_ruta_critica_espera_aprobacion_humana(self):
         p = proyecto_nuevo()
@@ -424,6 +609,76 @@ class PruebasPuertaSpec(unittest.TestCase):
         errores = self.verificar(spec_valida('T-001', 'src/a.txt'), self.raiz, es_error=True)
         self.assertTrue(any('Comportamiento actual' in e for e in errores))
         self.assertTrue(any('Comportamiento que no cambia' in e for e in errores))
+
+
+class PruebasInstaladorExistente(unittest.TestCase):
+    def repo_existente(self):
+        raiz = Path(tempfile.mkdtemp(prefix='existente-')) / 'tienda'
+        (raiz / 'src').mkdir(parents=True)
+        (raiz / 'src' / 'app.py').write_text('print("hola")\n', encoding='utf-8')
+        (raiz / 'CLAUDE.md').write_text('# Reglas mías\nUsa tabs.\n', encoding='utf-8')
+        (raiz / '.gitignore').write_text('node_modules/\n', encoding='utf-8')
+        git(['init', '-b', 'main'], raiz)
+        git(['add', '-A'], raiz)
+        git(['commit', '-m', 'código existente'], raiz)
+        return raiz
+
+    def instalar(self, raiz):
+        return subprocess.run(
+            [sys.executable, '-m', 'create_ai_factory', '--existente', str(raiz)],
+            cwd=RAIZ_PAQUETE, capture_output=True, text=True, encoding='utf-8',
+        )
+
+    def test_acopla_en_su_rama_sin_sobrescribir_lo_que_ya_existe(self):
+        raiz = self.repo_existente()
+        r = self.instalar(raiz)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+        self.assertEqual(git(['rev-parse', '--abbrev-ref', 'HEAD'], raiz), 'factory/acople')
+        self.assertEqual(git(['log', '-1', '--format=%s'], raiz), 'chore: acoplar IA Factory')
+        claude = (raiz / 'CLAUDE.md').read_text(encoding='utf-8')
+        self.assertTrue(claude.startswith('# Reglas mías\nUsa tabs.'), 'tus reglas siguen intactas al inicio')
+        self.assertIn('IA Factory: inicio', claude)
+        gitignore = (raiz / '.gitignore').read_text(encoding='utf-8')
+        self.assertIn('node_modules/', gitignore)
+        self.assertIn('factory/tareas/', gitignore)
+        self.assertEqual((raiz / 'src' / 'app.py').read_text(encoding='utf-8'), 'print("hola")\n')
+        self.assertTrue((raiz / 'factory' / 'config.json').exists())
+        self.assertTrue((raiz / '.claude' / 'agents' / 'triaje.md').exists())
+
+    def test_no_acopla_con_cambios_sin_commit(self):
+        raiz = self.repo_existente()
+        (raiz / 'src' / 'app.py').write_text('cambio a medias\n', encoding='utf-8')
+        r = self.instalar(raiz)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('sin commit', r.stderr)
+        self.assertFalse((raiz / 'factory').exists())
+
+
+class PruebasPuertaPlan(unittest.TestCase):
+    def test_un_plan_valido_pasa(self):
+        self.assertEqual(verificar_plan(PLAN_ENTREGA, PLAN), [])
+
+    def test_una_fuente_que_no_esta_en_el_plan_no_pasa(self):
+        errores = verificar_plan(PLAN_INVENTADO, PLAN)
+        self.assertTrue(any('Ventas por WhatsApp' in e for e in errores))
+
+    def test_una_cita_textual_del_plan_vale_como_fuente(self):
+        entrega = {'tareas': [{**PLAN_ENTREGA['tareas'][0], 'fuente': 'modelo de datos de conversaciones'}]}
+        self.assertEqual(verificar_plan(entrega, PLAN), [])
+
+    def test_las_dependencias_en_ciclo_no_pasan(self):
+        a, b = (dict(t) for t in PLAN_ENTREGA['tareas'][:2])
+        a['depende_de'] = ['P2']
+        errores = verificar_plan({'tareas': [a, b]}, PLAN)
+        self.assertTrue(any('ciclo' in e for e in errores))
+
+    def test_una_dependencia_que_no_existe_no_pasa(self):
+        a = {**PLAN_ENTREGA['tareas'][0], 'depende_de': ['P9']}
+        self.assertTrue(any('P9' in e for e in verificar_plan({'tareas': [a]}, PLAN)))
+
+    def test_demasiadas_tareas_no_pasan(self):
+        self.assertTrue(any('máximo' in e for e in verificar_plan(PLAN_ENTREGA, PLAN, max_tareas=2)))
 
 
 if __name__ == '__main__':

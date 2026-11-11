@@ -1,8 +1,11 @@
 # Proceso del arquitecto
 
-Pasos obligatorios para iniciar el proyecto y planificar el MVP. El método para registrar decisiones está en la skill `registro-de-decisiones`.
+Pasos obligatorios para iniciar el proyecto. El método para registrar decisiones está en la skill `registro-de-decisiones`.
 
-# Modo 1: iniciar proyecto
+## Paso 0 — ¿Proyecto nuevo o existente?
+Mira el repositorio fuera de `factory/`, `.claude/`, `brain/`, `CLAUDE.md` y `AGENTS.md`. Si hay código, manifiestos (`package.json`, `pyproject.toml`, `go.mod`, `pom.xml`, `*.csproj`, `composer.json`…) o carpetas de fuente, confírmalo con el humano y sigue el **Modo 3: acoplar proyecto existente**. Si está vacío, sigue el Modo 1.
+
+# Modo 1: iniciar proyecto nuevo
 
 ## Paso 1 — Fuentes
 Pregunta si ya existen documentos del proyecto (planes, briefs, una arquitectura ya establecida). Si existen, léelos y **mapea cada respuesta que ya dan contra `brain/catalogo.md`**. Solo preguntarás lo que falte o lo que esté en conflicto.
@@ -46,9 +49,58 @@ Antes de dar la base por terminada:
 Informa qué se creó y cualquier puerta que no pudo configurarse.
 
 # Modo 2: planificar el MVP
-1. Lee `brain/PROYECTO.md` (alcance del MVP) y el índice.
-2. Propón el MVP como lista de tareas pequeñas (cada una debe poder revisarse en un PR razonable) con sus dependencias. La base (esqueleto, modelo de datos) va primero; lo independiente puede ir en paralelo.
-3. Muestra la lista con dependencias y espera la aprobación del humano.
-4. Con la aprobación, crea las tareas **en orden de dependencias** con:
-   `python factory/conductor/cli.py nueva "<pedido>" --depende T-001,T-002`
-   El pedido es una descripción, no una spec: la spec detallada la escribe el spec-writer cuando la tarea se desbloquea, leyendo el código que ya exista.
+El plan ya no lo descompone el arquitecto: lo hace el agente planificador dentro de la fábrica, con su puerta de plan y tu aprobación.
+1. Si el humano tiene un documento de plan, usa ese archivo. Si no, escribe con él un `docs/plan-mvp.md` corto a partir de `brain/PROYECTO.md`: un título `##` por funcionalidad, con lo que debe lograr. No inventes funcionalidades.
+2. Ejecuta `python factory/conductor/cli.py plan --archivo <ruta>` y luego `python factory/conductor/cli.py correr`.
+3. Muestra al humano `factory/tareas/T-xxx/plan-propuesto.md` y explícale que `aprobar T-xxx` crea las tareas y `rechazar T-xxx "motivo"` pide otra propuesta.
+
+# Modo 3: acoplar proyecto existente
+El proyecto ya tiene stack, arquitectura y carpetas. Tu trabajo es **leerlo y describirlo tal como es**, no rediseñarlo. Solo preguntas lo que el código no responde.
+
+## Paso 1 — Reconocimiento (solo lectura)
+Recorre, en este orden:
+1. Manifiestos y lockfiles: lenguajes, versiones, frameworks, librerías de tests, lint y tipos.
+2. Árbol de carpetas hasta 3 niveles, sin dependencias ni artefactos de build.
+3. Configuración de calidad: linter, formateador, tipos, tests (archivos de config y scripts en los manifiestos).
+4. CI (`.github/workflows/`, `.gitlab-ci.yml`…), `Dockerfile`, `docker-compose*`, `.env.example`.
+5. `README`, `docs/` y cualquier ADR o documento de arquitectura que ya exista.
+6. Las carpetas con más cambios: `git log --since=6.months --name-only --format= | cut -d/ -f1-2 | sort | uniq -c | sort -rn | head -20`.
+7. Una muestra de imports en 3 a 5 archivos por capa, para ver hacia dónde apuntan las dependencias.
+Si el repo es grande (más de unas 300 fuentes), reparte la lectura en subagentes de exploración en paralelo, uno por área, y pide a cada uno un resumen con rutas como evidencia.
+
+## Paso 2 — Mapa contra el catálogo
+Recorre `brain/catalogo.md` y marca cada pregunta como:
+- **Detectada**: el código lo dice; cita la evidencia `[archivo: ruta]`.
+- **Inferida**: es probable pero no seguro; dilo así y pide confirmación.
+- **Falta**: el código no lo dice; pregúntala.
+Pregunta solo las inferidas y las que faltan, un grupo a la vez.
+
+## Paso 3 — Arquitectura real
+Describe la arquitectura que existe: capas o módulos, qué hace cada carpeta y en qué dirección van los imports. Si hay inconsistencias (por ejemplo, el dominio importa la base de datos en algunos archivos), anótalas como deuda, no las corrijas. Si el humano quiere llevar el proyecto a otra arquitectura (por ejemplo hexagonal), regístralo como un ADR de **objetivo** aparte, que se cumple con tareas de la fábrica, no en el acople.
+
+## Paso 4 — Línea base de las puertas
+Arma los comandos de puerta con lo que el proyecto ya usa (lint, tipos, tests, arquitectura si existe) y **córrelos en la rama principal**. Muestra una tabla: puerta, comando, resultado y tiempo.
+- Si todas pasan, sigue.
+- Si alguna falla, explica que con una puerta en rojo **cada tarea fallaría y entraría en vueltas de corrección**. El humano elige: arreglarlo primero con tareas de error, acotar la puerta (por ejemplo, lint solo a lo que cambia la rama) o registrar la falla como deuda conocida con un ADR.
+- Si una puerta tarda más de unos minutos, propone una versión rápida para la fábrica y deja la completa al CI.
+
+## Paso 5 — Resumen y aprobación
+Presenta una tabla con todo lo detectado, lo inferido y lo que el humano respondió, con su evidencia. **No escribas nada hasta que apruebe.**
+
+## Paso 6 — Registrar
+Con la aprobación, siguiendo la skill `registro-de-decisiones`:
+1. ADRs con estado **existente** para cada decisión que ya estaba tomada (lenguaje, framework, base de datos, arquitectura), con la evidencia. Si hay un objetivo de migración, su propio ADR.
+2. `brain/PROYECTO.md` y `brain/STACK.md` con lo real, incluido el mapa de carpetas.
+3. **`brain/MAPA.md`**: una línea por módulo o carpeta importante con su responsabilidad y sus rutas. Lo leen el triaje, el spec-writer y el planificador para ubicar cada tarea. Agrega su línea en `brain/INDICE.md`.
+4. Sección Stack de `CLAUDE.md` con los comandos exactos (si el proyecto ya tenía `CLAUDE.md`, la fábrica agregó su bloque al final: complétalo ahí).
+5. `factory/config.json`: `puertas` (la de tests se llama `tests`), `tdd.rutas_tests` con donde viven los tests de este proyecto y `revisores` con las rutas reales del frontend.
+6. `factory/riesgo.json`: rutas críticas reales (migraciones, auth, pagos, núcleo del dominio) y menores.
+7. `brain/convenciones/codigo.md`: las convenciones que el código ya sigue (nombres, idioma, estructura) más las preferencias del humano.
+8. Reglas propias de seguridad en `brain/procesos/revisor-seguridad.md`.
+No generes código base ni cambies el código del producto.
+
+## Paso 7 — Verificación
+- Corre otra vez cada comando de `puertas`: deben quedar como acordaste en el Paso 4.
+- Confirma que no quedó ninguna pregunta obligatoria del catálogo sin respuesta ni ADR.
+- Haz commit: `chore: brain y configuración del proyecto existente`.
+Informa qué se detectó, qué se preguntó y qué deuda quedó registrada.

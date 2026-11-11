@@ -7,12 +7,13 @@ Formato: `- [ID — título](ruta) · etiquetas: a, b · estado: vigente|reempla
 ## Proyecto
 - [Qué es el proyecto](PROYECTO.md) · etiquetas: negocio, usuarios, alcance
 - [Stack técnico](STACK.md) · etiquetas: stack, comandos, versiones
+<!-- En un proyecto acoplado, el arquitecto agrega aquí: - [Mapa del código](MAPA.md) · etiquetas: módulos, carpetas, responsabilidades -->
 - [Convenciones de código](convenciones/codigo.md) · etiquetas: estilo, comentarios, convenciones
 - [Specs fusionadas](specs/INDICE.md) · etiquetas: contratos, specs anteriores
 
 ## Procesos de los agentes
 El conductor se los entrega a cada agente en cada invocación; no hace falta abrirlos para una tarea.
-- [Spec-writer](procesos/spec-writer.md) · [Builder](procesos/builder.md) · [Revisor de código](procesos/revisor-codigo.md) · [Revisor de seguridad](procesos/revisor-seguridad.md) · [Arquitecto](procesos/arquitecto.md)
+- [Triaje](procesos/triaje.md) · [Planificador](procesos/planificador.md) · [Spec-writer](procesos/spec-writer.md) · [Builder](procesos/builder.md) · [Revisor de código](procesos/revisor-codigo.md) · [Revisor de seguridad](procesos/revisor-seguridad.md) · [Arquitecto](procesos/arquitecto.md)
 
 ## Decisiones (ADR)
 <!-- El agente arquitecto y el spec-writer agregan aquí cada decisión nueva. -->
